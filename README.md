@@ -34,7 +34,7 @@ There are dozens of stations from SomaFM, laut.fm, Live365, LuxuriaMusic, Lounge
 ```bash
 npm install
 npm run dev       # http://localhost:5190
-npm run deploy    # build and rsync to the server (see deploy/)
+npm run build     # static files in dist/
 ```
 
 It's built with Vite, Preact, signals and a WebGL2 fragment shader for the backdrop, and has no backend. A single nginx location proxies one now-playing feed that sends no CORS headers.
