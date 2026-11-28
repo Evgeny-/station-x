@@ -333,9 +333,9 @@
     .wordmark { font-size: 36px; }
     .tabs { margin-left: 0; width: 100%; gap: 18px; }
     .now { padding: 18px 0 8px; }
-    .art-wrap { position: relative; right: auto; top: auto; width: 62%; margin: 4px 0 18px 8%; }
+    .art-wrap { position: relative; right: auto; top: auto; width: 46%; margin: 4px 0 18px 6%; }
     .now-head { max-width: none; }
-    .title { font-size: 31vw; margin-right: -6vw; }
+    .title { font-size: 27vw; margin-right: -6vw; }
     .artist { font-size: 24px; }
     .actions { padding-right: 16px; gap: 10px 14px; }
     .transport {
@@ -356,7 +356,8 @@
     .volume button.on { background: var(--paper); }
     .paper { padding: 26px 16px 120px; background: var(--paper); }
     .paper-head, .alert, .more, .foot { margin-left: 0; padding-left: 0; }
-    .alert { padding-left: 16px; }
+    .alert { padding-left: 16px; grid-template-columns: minmax(0, 1fr); }
+    .alert .meta { grid-column: 1; }
     .st { grid-template-columns: 28px 56px minmax(0, 1fr) 40px; gap: 0 12px; }
     .thumb { width: 56px; height: 56px; }
     .st-name { font-size: 25px; }

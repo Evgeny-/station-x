@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radio · Field File</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Archivo+Narrow:wght@400;500;600;700&family=Marcellus&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil+Display:wght@700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Stencil:wght@700;800&display=swap">
+<style>
+:root {
+  --card: #F4F4F0;
+  --page: #3F4447;
+  --ink: #201B24;
+  --ink-2: #57525C;
+  --slate: #686C87;
+  --slate-d: #555970;
+  --rule: #8AB2EE;
+  --red: #D2021E;
+  --panel: #2B2F32;
+  --panel-2: #1C1F21;
+  --engrave: #C7CCD0;
+  --engrave-2: #8E959A;
+  --stencil: "Big Shoulders Stencil", "Big Shoulders Stencil Display", "Archivo Narrow", sans-serif;
+  --type: "Courier Prime", "Courier New", monospace;
+  --label: "Archivo Narrow", "Arial Narrow", sans-serif;
+  --call: "Marcellus", Georgia, serif;
+  --transport-h: 132px;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 16px/1.5 var(--label);
+  padding-bottom: calc(var(--transport-h) + 24px);
+  overflow-x: hidden;
+}
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+a { color: inherit; }
+img { display: block; }
+:focus-visible { outline: 2px solid var(--rule); outline-offset: 2px; }
+
+/* ---------- header ---------- */
+.top {
+  max-width: 1280px; margin: 0 auto; padding: 22px 24px 18px;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
+  color: var(--card);
+}
+.wordmark {
+  font: 800 30px/1 var(--stencil); letter-spacing: .14em; text-transform: uppercase; margin: 0;
+}
+.wordmark span { color: var(--engrave-2); font-weight: 700; }
+.log-line { font: 400 13px/1.2 var(--type); color: var(--engrave); letter-spacing: .04em; white-space: nowrap; }
+
+/* ---------- layout ---------- */
+.desk {
+  max-width: 1280px; margin: 0 auto; padding: 0 24px;
+  display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 6fr); gap: 40px; align-items: start;
+}
+
+/* ---------- card stock ---------- */
+.card {
+  position: relative;
+  background-color: var(--card);
+  box-shadow: 0 1px 0 rgba(0,0,0,.25), 0 18px 30px -18px rgba(0,0,0,.55);
+}
+.card-head {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  padding: 14px 28px 10px; border-bottom: 2px solid var(--ink);
+  background: var(--card);
+}
+.card-head h2 {
+  margin: 0; font: 800 22px/1 var(--stencil); letter-spacing: .16em; text-transform: uppercase;
+}
+.card-head .ref { font: 400 13px/1 var(--type); color: var(--ink-2); white-space: nowrap; }
+
+/* ---------- open file: now playing ---------- */
+.file { padding-bottom: 8px; }
+.file-body { position: relative; padding: 24px 28px 8px; min-height: 360px; }
+.photo {
+  position: absolute; top: 26px; right: 28px; width: 176px;
+  background: #fff; padding: 8px 8px 26px; transform: rotate(1.6deg);
+  box-shadow: 0 1px 2px rgba(0,0,0,.25), 0 10px 18px -10px rgba(0,0,0,.45);
+}
+.photo img { width: 100%; aspect-ratio: 1; object-fit: cover; filter: contrast(1.05); }
+.photo figcaption { position: absolute; left: 10px; bottom: 6px; font: 400 11px/1 var(--type); color: var(--ink-2); }
+.clip { position: absolute; top: -26px; left: 22px; width: 26px; height: 70px; z-index: 2; }
+
+.fields { margin: 0; padding-right: 210px; }
+.field { display: grid; grid-template-columns: 112px minmax(0,1fr); align-items: baseline; min-height: 33px; border-bottom: 1px solid rgba(138,178,238,.85); }
+.field:first-child { border-top: 1px solid rgba(138,178,238,.85); }
+.field dt {
+  font: 600 12px/32px var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--slate-d);
+}
+.field dd { margin: 0; font: 400 18px/32px var(--type); overflow-wrap: anywhere; }
+.field.big dd { font: 700 38px/60px var(--type); letter-spacing: -.01em; }
+.field.big { min-height: 60px; }
+.field.artist dd { font-size: 24px; }
+.cursor { display: inline-block; width: .55em; height: 1em; background: var(--ink); vertical-align: -.12em; margin-left: 2px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.typing { visibility: hidden; }
+.typing.shown { visibility: visible; }
+
+.onair {
+  position: absolute; right: 52px; top: 262px;
+  border: 3px solid var(--red); color: var(--red); border-radius: 50%;
+  width: 118px; height: 118px; display: grid; place-items: center; text-align: center;
+  font: 800 22px/1 var(--stencil); letter-spacing: .12em; text-transform: uppercase;
+  transform: rotate(-4deg); opacity: .9; mix-blend-mode: multiply;
+  animation: thump 120ms ease-out both;
+}
+.onair::before { content: ""; position: absolute; inset: 5px; border: 1.5px solid var(--red); border-radius: 50%; }
+.onair small { display: block; font: 700 11px/1.3 var(--type); letter-spacing: .08em; margin-top: 4px; }
+@keyframes thump { from { transform: rotate(-4deg) scale(1.1); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: .9; } }
+
+.file-actions {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px;
+  padding: 14px 28px 18px; border-top: 1px dashed rgba(32,27,36,.35); margin-top: 8px;
+}
+.save {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 10px;
+  border: 1.5px solid var(--ink); font: 700 14px/1 var(--type); letter-spacing: .04em; text-transform: uppercase;
+  background: var(--card);
+}
+.save svg { width: 16px; height: 16px; }
+.save[aria-pressed="true"] { background: var(--ink); color: var(--card); }
+.xref { font: 400 14px/1.6 var(--type); color: var(--ink-2); }
+.xref b { font: 600 12px/1 var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--slate-d); margin-right: 6px; }
+.xref a { color: var(--ink); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; margin-right: 10px; white-space: nowrap; }
+.xref a:hover { text-decoration-thickness: 2px; }
+
+/* mobile-only quality row on the file */
+.grade-row { display: none; }
+
+/* ---------- teleprinter slip (reconnect state) ---------- */
+.specimen { margin: 28px 0 0; }
+.specimen-label { font: 400 12px/1.4 var(--type); color: var(--engrave); margin: 0 0 8px; letter-spacing: .03em; }
+.slip {
+  position: relative; display: flex; align-items: stretch; background: var(--card);
+  box-shadow: 0 10px 18px -12px rgba(0,0,0,.6);
+  transform: rotate(-.6deg);
+}
+.slip::before, .slip::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 6px;
+  background: radial-gradient(circle at 6px 0, var(--page) 3px, transparent 3.5px) 0 0 / 12px 6px repeat-x;
+}
+.slip::before { top: 0; }
+.slip::after { bottom: 0; transform: scaleY(-1); }
+.slip-tag {
+  flex: none; background: var(--ink); color: var(--card); padding: 14px 12px;
+  font: 800 15px/1 var(--stencil); letter-spacing: .16em; text-transform: uppercase;
+  writing-mode: vertical-rl; transform: rotate(180deg); text-align: center;
+}
+.slip-text { padding: 14px 16px; font: 400 15px/1.55 var(--type); flex: 1; min-width: 0; }
+.slip-text strong { font-weight: 700; }
+.slip-actions { display: flex; gap: 14px; margin-top: 6px; font: 700 13px/1 var(--type); text-transform: uppercase; letter-spacing: .05em; }
+.slip-actions button { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- index: card stack with side tabs ---------- */
+.index { position: relative; margin-right: 40px; }
+.index::before, .index::after {
+  content: ""; position: absolute; left: 10px; right: -6px; height: 100%; top: -10px;
+  background: #DCDDD8; z-index: -1; box-shadow: 0 1px 0 rgba(0,0,0,.2);
+}
+.index::after { left: 20px; right: -12px; top: -20px; background: #C8CAC4; z-index: -2; }
+.tabs {
+  position: absolute; top: 34px; right: -40px; display: flex; flex-direction: column; gap: 6px; z-index: 0;
+}
+.tab {
+  writing-mode: vertical-rl; padding: 16px 9px; min-height: 104px;
+  background: var(--slate); color: #EDEEF3; text-align: center;
+  font: 700 13px/1 var(--label); letter-spacing: .18em; text-transform: uppercase;
+  border-radius: 0 6px 6px 0; box-shadow: inset 6px 0 6px -6px rgba(0,0,0,.4);
+}
+.tab[aria-selected="true"] { background: var(--card); color: var(--ink); box-shadow: none; transform: translateX(-2px); }
+.tab .n { font-family: var(--type); letter-spacing: 0; font-weight: 700; }
+.index .card { z-index: 1; }
+
+.list { list-style: none; margin: 0; padding: 0 0 4px; }
+.row {
+  display: grid; grid-template-columns: 30px 48px minmax(0,1fr) auto 34px; gap: 14px; align-items: center;
+  padding: 8px 18px 8px 22px; min-height: 64px; position: relative;
+}
+.row + .row { border-top: 1px solid rgba(138,178,238,.75); }
+.row .no { font: 400 13px/1 var(--type); color: var(--ink-2); }
+.row .thumb { width: 48px; height: 48px; object-fit: cover; box-shadow: 0 0 0 1px rgba(0,0,0,.12); }
+.mark {
+  width: 48px; height: 48px; display: grid; place-items: center; background: var(--slate); color: var(--card);
+  font: 800 21px/1 var(--stencil); letter-spacing: .06em;
+}
+.mark.ink { background: var(--ink); }
+.row .play-area { display: contents; }
+.row .txt { min-width: 0; text-align: left; }
+.row .name { display: block; font: 400 20px/1.15 var(--call); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .now { display: block; font: 400 13px/1.4 var(--type); color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row .grade { font: 400 12px/1.25 var(--type); color: var(--ink-2); text-align: right; white-space: nowrap; }
+.row .grade b { display: block; font: 700 13px/1.2 var(--type); color: var(--ink); }
+.row .star { width: 34px; height: 34px; display: grid; place-items: center; color: var(--slate); }
+.row .star svg { width: 18px; height: 18px; }
+.row .star[aria-pressed="true"] { color: var(--ink); }
+.row-hit { position: absolute; inset: 0 52px 0 0; z-index: 1; }
+.row .star { position: relative; z-index: 2; }
+.row:hover { background: rgba(104,108,135,.08); }
+.row.active { background: rgba(104,108,135,.14); }
+.row.active::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--ink); }
+.row.active .no { color: var(--ink); font-weight: 700; }
+.row.active .now::before { content: "▶ ON AIR · "; color: var(--ink); font-weight: 700; }
+
+.more {
+  display: flex; justify-content: space-between; align-items: center; width: 100%;
+  padding: 14px 22px; border-top: 2px solid var(--ink); text-align: left;
+  font: 700 14px/1 var(--type); text-transform: uppercase; letter-spacing: .05em;
+  background: var(--card);
+}
+.more span { font: 600 12px/1 var(--label); letter-spacing: .14em; color: var(--slate-d); }
+.more:hover { background: #EBEBE6; }
+
+/* saved + history panes */
+.pane[hidden] { display: none; }
+.log { list-style: none; margin: 0; padding: 0 0 8px; }
+.log li { border-bottom: 1px solid rgba(138,178,238,.75); display: grid; grid-template-columns: 64px minmax(0,1fr) auto; gap: 14px; padding: 0 22px; min-height: 32px; align-items: baseline; font: 400 15px/32px var(--type); }
+.log time { color: var(--ink-2); }
+.log .what { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log .src { color: var(--ink-2); font-size: 13px; white-space: nowrap; }
+.log .day { display: block; padding: 8px 22px 0; font: 600 12px/32px var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--slate-d); }
+.saved .row { grid-template-columns: 48px minmax(0,1fr) auto 34px; }
+
+/* ---------- Nagra transport ---------- */
+.transport {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
+  background: var(--panel); color: var(--engrave);
+  border-top: 1px solid #50565A; box-shadow: 0 -12px 24px -12px rgba(0,0,0,.6);
+}
+.transport-in {
+  max-width: 1280px; margin: 0 auto; padding: 14px 24px; height: var(--transport-h);
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto auto; gap: 32px; align-items: center;
+}
+.legend { font: 700 10px/1 var(--label); letter-spacing: .22em; text-transform: uppercase; color: var(--engrave-2); }
+
+.lever { display: grid; gap: 8px; justify-items: center; }
+.lever-scale { display: flex; justify-content: space-between; width: 128px; }
+.lever-scale span { font: 700 11px/1 var(--label); letter-spacing: .18em; color: var(--engrave-2); }
+.lever-scale span.on { color: #F4F4F0; }
+.slot {
+  position: relative; width: 128px; height: 30px; border-radius: 15px;
+  background: var(--panel-2); box-shadow: inset 0 2px 4px rgba(0,0,0,.7), 0 1px 0 rgba(255,255,255,.06);
+}
+.knob {
+  position: absolute; top: 3px; left: 4px; width: 58px; height: 24px; border-radius: 12px;
+  background: #D9DDDF; box-shadow: 0 2px 3px rgba(0,0,0,.6), inset 0 -2px 0 rgba(0,0,0,.18);
+  display: grid; place-items: center; transition: left 160ms cubic-bezier(.2,.8,.3,1);
+}
+.knob::before { content: ""; width: 26px; height: 3px; border-top: 1px solid #8E959A; border-bottom: 1px solid #8E959A; }
+.lever[aria-pressed="true"] .knob { left: 66px; }
+
+.readout {
+  min-width: 0; background: var(--panel-2); padding: 12px 16px; border-radius: 3px;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.75);
+  color: #ECEFF1; font: 400 14px/1.45 var(--type);
+}
+.readout .r1 { display: block; font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.readout .r2 { display: block; color: #A9B0B5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.grade-sel { display: grid; gap: 10px; }
+.grades { display: flex; gap: 6px; }
+.g {
+  position: relative; width: 58px; padding: 8px 0 7px; text-align: center; color: var(--engrave);
+  font: 700 14px/1 var(--type); letter-spacing: .04em;
+}
+.g small { display: block; font: 400 10px/1.3 var(--type); color: var(--engrave-2); margin-top: 3px; letter-spacing: 0; }
+.g[aria-checked="true"] { color: #fff; }
+.g[aria-checked="true"]::after {
+  content: ""; position: absolute; inset: -2px 2px; border: 2.5px solid var(--red); border-radius: 50%;
+  transform: rotate(-4deg); animation: thump 120ms ease-out both;
+}
+
+.meter-wrap { display: flex; gap: 14px; align-items: center; }
+.meter { width: 184px; height: 104px; touch-action: none; cursor: ew-resize; display: block; }
+.meter .face { fill: #EDEEEA; }
+.meter .needle { transform-origin: 92px 96px; transition: transform 420ms cubic-bezier(.3,1.55,.5,1); }
+.meter.dragging .needle { transition: transform 60ms linear; }
+.mute {
+  width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  background: #3A3F43; box-shadow: 0 2px 3px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.08);
+  color: var(--engrave);
+}
+.mute svg { width: 18px; height: 18px; }
+.mute[aria-pressed="true"] { background: var(--panel-2); color: #fff; box-shadow: inset 0 2px 4px rgba(0,0,0,.7); }
+
+/* ---------- narrow ---------- */
+@media (max-width: 1080px) {
+  .desk { grid-template-columns: minmax(0,1fr); }
+  .index { margin-top: 12px; }
+}
+@media (max-width: 720px) {
+  :root { --transport-h: 92px; }
+  .top { padding: 16px 16px 12px; }
+  .wordmark { font-size: 24px; }
+  .log-line { display: none; }
+  .desk { padding: 0 16px; gap: 28px; }
+  .card-head { padding: 12px 16px 8px; }
+  .card-head h2 { font-size: 18px; }
+  .file-body { padding: 16px 16px 4px; min-height: 0; }
+  .photo { position: relative; top: auto; right: auto; width: 132px; margin: 6px 0 14px auto; }
+  .clip { left: 14px; top: -22px; height: 60px; }
+  .fields { padding-right: 0; }
+  .field { grid-template-columns: 92px minmax(0,1fr); }
+  .field.big dd { font-size: 28px; line-height: 40px; }
+  .field.big { min-height: 40px; padding: 4px 0; }
+  .field.artist dd { font-size: 19px; }
+  .onair { right: 160px; top: 18px; width: 92px; height: 92px; font-size: 18px; }
+  .file-actions { padding: 12px 16px 14px; }
+  .grade-row { display: grid; grid-template-columns: 92px minmax(0,1fr); align-items: center; padding: 6px 16px 0; }
+  .grade-row dt { font: 600 12px/32px var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--slate-d); }
+  .grade-row .grades .g { color: var(--ink); width: 64px; }
+  .grade-row .grades .g small { color: var(--ink-2); }
+  .grade-row .grades .g[aria-checked="true"] { color: var(--ink); }
+
+  .index { margin-right: 0; margin-top: 44px; }
+  .index::before, .index::after { display: none; }
+  .tabs { top: -36px; right: auto; left: 0; flex-direction: row; gap: 4px; }
+  .tab { writing-mode: horizontal-tb; min-height: 0; padding: 11px 12px; border-radius: 6px 6px 0 0; font-size: 12px; letter-spacing: .12em; box-shadow: inset 0 -6px 6px -6px rgba(0,0,0,.4); }
+  .tab[aria-selected="true"] { transform: translateY(2px); }
+  .row { grid-template-columns: 44px minmax(0,1fr) 34px; gap: 12px; padding: 8px 8px 8px 14px; }
+  .row .no, .row .grade { display: none; }
+  .row .thumb, .mark { width: 44px; height: 44px; }
+  .mark { font-size: 19px; }
+  .row .name { font-size: 18px; }
+  .row-hit { right: 44px; }
+  .saved .row { grid-template-columns: 44px minmax(0,1fr) 34px; }
+  .log li { grid-template-columns: 50px minmax(0,1fr); padding: 0 14px; font-size: 14px; }
+  .log .src { display: none; }
+  .log .day { padding: 8px 14px 0; }
+  .more { padding: 14px; }
+
+  .transport-in { grid-template-columns: auto minmax(0,1fr) auto; gap: 14px; padding: 10px 16px; }
+  .transport .grade-sel, .transport .legend, .lever-scale { display: none; }
+  .slot { width: 76px; height: 30px; }
+  .knob { width: 34px; }
+  .lever[aria-pressed="true"] .knob { left: 38px; }
+  .lever { gap: 0; }
+  .readout { padding: 8px 10px; font-size: 12px; }
+  .readout .r1 { font-size: 14px; }
+  .meter { width: 104px; height: 60px; }
+  .mute { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1 class="wordmark">Listening Post <span>/ Radio</span></h1>
+  <p class="log-line">LOG 28.11.2026 · 11:42 · 3 FEEDS SAVED TODAY</p>
+</header>
+
+<main class="desk">
+  <!-- open file: now playing -->
+  <div>
+    <article class="card file" aria-labelledby="np-h">
+      <header class="card-head">
+        <h2 id="np-h">Now Playing</h2>
+        <span class="ref">FILE 01 / SOMAFM / SA-256</span>
+      </header>
+      <div class="file-body">
+        <figure class="photo">
+          <svg class="clip" viewBox="0 0 26 70" aria-hidden="true">
+            <path d="M8 62 V12 a5 5 0 0 1 10 0 V54 a8 8 0 0 1 -16 0 V18" fill="none" stroke="#8E959A" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M8 62 V12 a5 5 0 0 1 10 0 V54 a8 8 0 0 1 -16 0 V18" fill="none" stroke="#E3E6E8" stroke-width=".8" stroke-linecap="round" transform="translate(-.6 -.6)"/>
+          </svg>
+          <img src="https://api.somafm.com/logos/512/secretagent512.png?v=1299188268" alt="Secret Agent station artwork">
+          <figcaption>SOMAFM · SECRET AGENT</figcaption>
+        </figure>
+
+        <dl class="fields">
+          <div class="field"><dt>Status</dt><dd><span class="typing" data-type>On air · 184 listening</span></dd></div>
+          <div class="field big"><dt>Operation</dt><dd><span class="typing" data-type>Minitoka</span></dd></div>
+          <div class="field artist"><dt>Subject</dt><dd><span class="typing" data-type>Dj Food</span></dd></div>
+          <div class="field"><dt>Channel</dt><dd><span class="typing" data-type>SomaFM · Secret Agent</span></dd></div>
+          <div class="field"><dt>Grade</dt><dd><span class="typing" data-type>256 KBPS · MP3</span></dd></div>
+          <div class="field"><dt>Filed</dt><dd><span class="typing" data-type>11:42, 28 Nov 2026</span></dd></div>
+        </dl>
+
+        <div class="onair" aria-hidden="true">On air<small>SA · 256</small></div>
+      </div>
+
+      <dl class="grade-row">
+        <dt>Quality</dt>
+        <dd style="margin:0"><div class="grades" role="radiogroup" aria-label="Quality" data-grades>
+          <button class="g" role="radio" aria-checked="false" data-q="low">LOW<small>32</small></button>
+          <button class="g" role="radio" aria-checked="false" data-q="mid">MED<small>128</small></button>
+          <button class="g" role="radio" aria-checked="true" data-q="max">MAX<small>256</small></button>
+        </div></dd>
+      </dl>
+
+      <div class="file-actions">
+        <button class="save" aria-pressed="false" data-save>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.8l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <span>Save track</span>
+        </button>
+        <p class="xref" style="margin:0"><b>Cross-ref</b>
+          <a href="https://www.youtube.com/results?search_query=Dj%20Food%20Minitoka" target="_blank" rel="noreferrer">YouTube</a><a href="https://music.youtube.com/search?q=Dj%20Food%20Minitoka" target="_blank" rel="noreferrer">YouTube Music</a><a href="https://open.spotify.com/search/Dj%20Food%20Minitoka" target="_blank" rel="noreferrer">Spotify</a><a href="https://www.discogs.com/search/?q=Dj%20Food%20Minitoka&type=all" target="_blank" rel="noreferrer">Discogs</a>
+        </p>
+      </div>
+    </article>
+
+    <section class="specimen" aria-label="Reconnect state example">
+      <p class="specimen-label">State specimen · what appears when a stream drops</p>
+      <div class="slip" role="status">
+        <div class="slip-tag">Signal</div>
+        <div class="slip-text">
+          <strong>SIGNAL LOST — SECRET AGENT.</strong> Retrying mirror ice4 in 4 s.<br>
+          Playback pauses in 52 s if the stream does not return.
+          <div class="slip-actions"><button>Retry now</button><button>Pause</button></div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- index: stations / saved / history -->
+  <section class="index" aria-label="Library">
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="stations">Stations</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="saved">Saved <span class="n">3</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="history">History</button>
+    </div>
+
+    <div class="card">
+      <!-- stations -->
+      <div class="pane" data-pane="stations">
+        <header class="card-head"><h2>Stations</h2><span class="ref">11 ON FILE · 2 MARKED</span></header>
+        <ul class="list" id="stations"></ul>
+        <button class="more" aria-expanded="false">+ 47 more SomaFM stations <span>Open drawer</span></button>
+      </div>
+
+      <!-- saved -->
+      <div class="pane saved" data-pane="saved" hidden>
+        <header class="card-head"><h2>Saved tracks</h2><span class="ref">3 ENTRIES</span></header>
+        <ul class="list">
+          <li class="row">
+            <img class="thumb" src="https://is1-ssl.mzstatic.com/image/thumb/Music2/v4/ec/37/24/ec372432-83b0-713f-bde4-eb1548026677/887845794949.jpg/600x600bb.jpg" alt="">
+            <span class="txt"><span class="name">Why Don't You Do Right?</span><span class="now">Richard "Groove" Holmes · LuxuriaMusic · 11:20</span></span>
+            <span class="grade"><a href="https://www.youtube.com/results?search_query=Richard%20Groove%20Holmes%20Why%20Don%27t%20You%20Do%20Right" target="_blank" rel="noreferrer">YouTube</a></span>
+            <button class="star" aria-pressed="true" aria-label="Remove from saved"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.8l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="currentColor"/></svg></button>
+          </li>
+          <li class="row">
+            <span class="mark ink">BB</span>
+            <span class="txt"><span class="name">Samba Para Dos</span><span class="now">Eddy Harris, Lalo Schifrin · Bossa Beyond · 10:58</span></span>
+            <span class="grade"><a href="https://www.youtube.com/results?search_query=Lalo%20Schifrin%20Samba%20Para%20Dos" target="_blank" rel="noreferrer">YouTube</a></span>
+            <button class="star" aria-pressed="true" aria-label="Remove from saved"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.8l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="currentColor"/></svg></button>
+          </li>
+          <li class="row">
+            <span class="mark">LR</span>
+            <span class="txt"><span class="name">Vuelvo al sur</span><span class="now">Gotan Project · Lounge Radio · Yesterday</span></span>
+            <span class="grade"><a href="https://www.youtube.com/results?search_query=Gotan%20Project%20Vuelvo%20al%20sur" target="_blank" rel="noreferrer">YouTube</a></span>
+            <button class="star" aria-pressed="true" aria-label="Remove from saved"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.8l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="currentColor"/></svg></button>
+          </li>
+        </ul>
+      </div>
+
+      <!-- history -->
+      <div class="pane" data-pane="history" hidden>
+        <header class="card-head"><h2>History</h2><span class="ref">LISTENING LOG</span></header>
+        <ul class="log">
+          <li><span class="day">Today</span></li>
+          <li><time>11:42</time><span class="what">Dj Food — Minitoka</span><span class="src">Secret Agent</span></li>
+          <li><time>11:37</time><span class="what">Thievery Corporation — Lebanese Blonde</span><span class="src">Secret Agent</span></li>
+          <li><time>11:31</time><span class="what">Nicola Conte — Bossa Per Due</span><span class="src">Secret Agent</span></li>
+          <li><time>11:20</time><span class="what">Richard "Groove" Holmes — Why Don't You Do Right?</span><span class="src">LuxuriaMusic</span></li>
+          <li><time>11:16</time><span class="what">Stan Butcher — Apple Honey</span><span class="src">LuxuriaMusic</span></li>
+          <li><time>10:58</time><span class="what">Eddy Harris, Lalo Schifrin — Samba Para Dos</span><span class="src">Bossa Beyond</span></li>
+          <li><span class="day">Yesterday</span></li>
+          <li><time>22:04</time><span class="what">Gotan Project — Vuelvo al sur</span><span class="src">Lounge Radio</span></li>
+          <li><time>21:57</time><span class="what">KRASOTIN, Полярность — Держись, моя любовь</span><span class="src">Sovietwave</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- Nagra-style transport -->
+<footer class="transport" aria-label="Player">
+  <div class="transport-in">
+    <button class="lever" aria-pressed="true" aria-label="Pause" data-lever>
+      <span class="lever-scale"><span>STOP</span><span class="on">PLAY</span></span>
+      <span class="slot"><span class="knob"></span></span>
+    </button>
+
+    <div class="readout" aria-live="polite">
+      <span class="r1" data-r1>Dj Food — Minitoka</span>
+      <span class="r2" data-r2>SECRET AGENT · ON AIR · 256 MP3</span>
+    </div>
+
+    <div class="grade-sel">
+      <span class="legend">Quality</span>
+      <div class="grades" role="radiogroup" aria-label="Quality" data-grades>
+        <button class="g" role="radio" aria-checked="false" data-q="low">LOW<small>32 AAC+</small></button>
+        <button class="g" role="radio" aria-checked="false" data-q="mid">MED<small>128 AAC</small></button>
+        <button class="g" role="radio" aria-checked="true" data-q="max">MAX<small>256 MP3</small></button>
+      </div>
+    </div>
+
+    <div class="meter-wrap">
+      <svg class="meter" viewBox="0 0 184 104" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="80" tabindex="0" data-meter>
+        <rect x="0" y="0" width="184" height="104" rx="4" class="face"/>
+        <g id="ticks"></g>
+        <text x="92" y="74" text-anchor="middle" font-family="Archivo Narrow" font-weight="700" font-size="9" letter-spacing="2.2" fill="#57525C">VOLUME · dB</text>
+        <g class="needle"><line x1="92" y1="96" x2="92" y2="20" stroke="#201B24" stroke-width="1.6" stroke-linecap="round"/></g>
+        <circle cx="92" cy="96" r="5" fill="#201B24"/>
+      </svg>
+      <button class="mute" aria-pressed="false" aria-label="Mute" data-mute>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </div>
+</footer>
+
+<script>
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.7 6 6.5.6-4.9 4.3 1.5 6.4L12 16.8l-5.8 3.3 1.5-6.4-4.9-4.3 6.5-.6z" fill="FILL" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const L = "https://api.somafm.com/logos/512/";
+const stations = [
+  { name: "Secret Agent", img: L + "secretagent512.png?v=1299188268", now: "Dj Food — Minitoka", q: "256", c: "MP3", fav: true, active: true },
+  { name: "LuxuriaMusic", mark: "LX", ink: true, now: "Richard \"Groove\" Holmes — Why Don't You Do Right?", q: "64", c: "AAC+", fav: true },
+  { name: "Illinois Street Lounge", img: L + "illstreet512.png?v=1747344746", now: "The Ray Conniff Singers — Frenesi", q: "256", c: "MP3" },
+  { name: "Tiki Time", img: L + "tikitime512.jpg?v=1695348831", now: "Arthur Lyman — Katsumi Love Theme", q: "256", c: "MP3" },
+  { name: "Lounge Radio", mark: "LR", now: "Gotan Project — Vuelvo al sur", q: "128", c: "MP3" },
+  { name: "Bossa Beyond", img: L + "bossa-512.jpg?v=1695354225", now: "Eddy Harris, Lalo Schifrin — Samba Para Dos", q: "256", c: "MP3" },
+  { name: "Groove Salad", img: L + "groovesalad512.png?v=1780812671", now: "Fila Brazillia — The Silver Scale", q: "256", c: "MP3" },
+  { name: "Groove Salad 2", img: L + "groovesalad2512.png?v=1779933336", now: "Nacho Sotomayor — Memory Land (Reverse Edit)", q: "256", c: "MP3" },
+  { name: "Groove Salad Classic", img: L + "gsclassic512.jpg?v=1747344773", now: "Nightmares On Wax — Argha Noah", q: "128", c: "AAC" },
+  { name: "DEF CON Radio", img: L + "defcon512.png?v=1781243226", now: "Asura — Le Dernier Voyage", q: "256", c: "MP3" },
+  { name: "Sovietwave", mark: "SW", ink: true, now: "KRASOTIN, Полярность — Держись, моя любовь", q: "128", c: "AAC" },
+];
+const ul = document.getElementById("stations");
+ul.innerHTML = stations.map((s, i) => `
+  <li class="row${s.active ? " active" : ""}">
+    <button class="row-hit" aria-label="Play ${s.name}" aria-pressed="${!!s.active}"></button>
+    <span class="no">${String(i + 1).padStart(2, "0")}</span>
+    ${s.img ? `<img class="thumb" src="${s.img}" alt="" loading="lazy">` : `<span class="mark${s.ink ? " ink" : ""}" aria-hidden="true">${s.mark}</span>`}
+    <span class="txt"><span class="name">${s.name}</span><span class="now">${s.now}</span></span>
+    <span class="grade"><b>${s.q}</b>${s.c}</span>
+    <button class="star" aria-pressed="${!!s.fav}" aria-label="${s.fav ? "Unmark" : "Mark"} ${s.name}">${STAR.replace("FILL", s.fav ? "currentColor" : "none")}</button>
+  </li>`).join("");
+
+ul.addEventListener("click", (e) => {
+  const star = e.target.closest(".star");
+  if (star) {
+    const on = star.getAttribute("aria-pressed") !== "true";
+    star.setAttribute("aria-pressed", on);
+    star.querySelector("path").setAttribute("fill", on ? "currentColor" : "none");
+    return;
+  }
+  const hit = e.target.closest(".row-hit");
+  if (!hit) return;
+  ul.querySelectorAll(".row").forEach((r) => r.classList.remove("active"));
+  const row = hit.closest(".row");
+  row.classList.add("active");
+  const s = stations[[...ul.children].indexOf(row)];
+  document.querySelector("[data-r1]").textContent = s.now;
+  document.querySelector("[data-r2]").textContent = `${s.name.toUpperCase()} · ON AIR · ${s.q} ${s.c}`;
+});
+
+// Tabs
+const tabs = document.querySelectorAll(".tab");
+tabs.forEach((t) => t.addEventListener("click", () => {
+  tabs.forEach((x) => x.setAttribute("aria-selected", x === t));
+  document.querySelectorAll(".pane").forEach((p) => (p.hidden = p.dataset.pane !== t.dataset.tab));
+}));
+
+// Save track
+const save = document.querySelector("[data-save]");
+save.addEventListener("click", () => {
+  const on = save.getAttribute("aria-pressed") !== "true";
+  save.setAttribute("aria-pressed", on);
+  save.querySelector("span").textContent = on ? "Saved" : "Save track";
+  save.querySelector("path").setAttribute("fill", on ? "currentColor" : "none");
+});
+
+// Quality: re-stamp the ring on change (kept in sync across both selectors)
+document.querySelectorAll("[data-grades]").forEach((g) => g.addEventListener("click", (e) => {
+  const b = e.target.closest(".g"); if (!b) return;
+  document.querySelectorAll(".g").forEach((x) => x.setAttribute("aria-checked", x.dataset.q === b.dataset.q));
+}));
+
+// Lever
+const lever = document.querySelector("[data-lever]");
+lever.addEventListener("click", () => {
+  const on = lever.getAttribute("aria-pressed") !== "true";
+  lever.setAttribute("aria-pressed", on);
+  lever.setAttribute("aria-label", on ? "Pause" : "Play");
+  lever.querySelectorAll(".lever-scale span").forEach((s, i) => s.classList.toggle("on", on ? i === 1 : i === 0));
+  const r2 = document.querySelector("[data-r2]");
+  r2.textContent = r2.textContent.replace(on ? "PAUSED" : "ON AIR", on ? "ON AIR" : "PAUSED");
+});
+
+// Modulometer scale: −20 … +2 dB across −50° … +50°
+const ticks = document.getElementById("ticks");
+const cx = 92, cy = 96, R = 70;
+const marks = [[-20, 1], [-15, 0], [-10, 1], [-7, 0], [-5, 1], [-3, 1], [-2, 0], [-1, 0], [0, 1], [1, 0], [2, 1]];
+const dbToDeg = (db) => -50 + ((db + 20) / 22) * 100;
+let svg = `<path d="M ${cx + R * Math.sin(-50 * Math.PI / 180)} ${cy - R * Math.cos(-50 * Math.PI / 180)} A ${R} ${R} 0 0 1 ${cx + R * Math.sin(50 * Math.PI / 180)} ${cy - R * Math.cos(50 * Math.PI / 180)}" fill="none" stroke="#201B24" stroke-width="1"/>`;
+// heavier arc over the 0…+2 zone, in ink (red is reserved for stamps)
+const a0 = dbToDeg(0) * Math.PI / 180, a1 = 50 * Math.PI / 180;
+svg += `<path d="M ${cx + (R - 2) * Math.sin(a0)} ${cy - (R - 2) * Math.cos(a0)} A ${R - 2} ${R - 2} 0 0 1 ${cx + (R - 2) * Math.sin(a1)} ${cy - (R - 2) * Math.cos(a1)}" fill="none" stroke="#201B24" stroke-width="4"/>`;
+for (const [db, major] of marks) {
+  const a = dbToDeg(db) * Math.PI / 180, r1 = R, r2 = R + (major ? 8 : 5);
+  svg += `<line x1="${cx + r1 * Math.sin(a)}" y1="${cy - r1 * Math.cos(a)}" x2="${cx + r2 * Math.sin(a)}" y2="${cy - r2 * Math.cos(a)}" stroke="#201B24" stroke-width="${major ? 1.4 : 1}"/>`;
+  if (major) {
+    const rt = R - 11;
+    svg += `<text x="${cx + rt * Math.sin(a)}" y="${cy - rt * Math.cos(a) + 3}" text-anchor="middle" font-family="Courier Prime, monospace" font-size="9" fill="#201B24">${db > 0 ? "+" + db : db}</text>`;
+  }
+}
+ticks.innerHTML = svg;
+
+const meter = document.querySelector("[data-meter]");
+const needle = meter.querySelector(".needle");
+let vol = 0.8, muted = false;
+function setNeedle() {
+  const v = muted ? 0 : vol;
+  needle.style.transform = `rotate(${-50 + v * 100}deg)`;
+  meter.setAttribute("aria-valuenow", Math.round(v * 100));
+}
+setNeedle();
+function fromPointer(e) {
+  const r = meter.getBoundingClientRect();
+  const x = e.clientX - (r.left + r.width / 2), y = (r.top + r.height * (96 / 104)) - e.clientY;
+  const deg = Math.atan2(x, Math.max(y, 1)) * 180 / Math.PI;
+  vol = Math.min(1, Math.max(0, (deg + 50) / 100));
+  muted = false; muteBtn.setAttribute("aria-pressed", false);
+  setNeedle();
+}
+meter.addEventListener("pointerdown", (e) => { meter.setPointerCapture(e.pointerId); meter.classList.add("dragging"); fromPointer(e); });
+meter.addEventListener("pointermove", (e) => { if (meter.hasPointerCapture(e.pointerId)) fromPointer(e); });
+meter.addEventListener("pointerup", () => meter.classList.remove("dragging"));
+meter.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowRight" || e.key === "ArrowUp") vol = Math.min(1, vol + .05);
+  else if (e.key === "ArrowLeft" || e.key === "ArrowDown") vol = Math.max(0, vol - .05);
+  else return;
+  e.preventDefault(); setNeedle();
+});
+const muteBtn = document.querySelector("[data-mute]");
+muteBtn.addEventListener("click", () => { muted = !muted; muteBtn.setAttribute("aria-pressed", muted); setNeedle(); });
+
+// Typewriter: fields type out at ~40 characters per second with a block cursor.
+(async () => {
+  const items = [...document.querySelectorAll("[data-type]")];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduce) { items.forEach((el) => el.classList.add("shown")); return; }
+  const cursor = document.createElement("span"); cursor.className = "cursor";
+  for (const el of items) {
+    const text = el.textContent; el.textContent = ""; el.classList.add("shown"); el.after(cursor);
+    for (const ch of text) { el.textContent += ch; await new Promise((r) => setTimeout(r, 25)); }
+  }
+  items.at(-1).after(cursor);
+  setTimeout(() => cursor.remove(), 2400);
+})();
+</script>
+</body>
+</html>
