@@ -1,0 +1,47 @@
+# Radio player — brief
+
+Personal web page to listen to a few internet radio stations in one place.
+
+## Stations
+
+- Lounge Radio — https://lounge-radio.com/
+- LuxuriaMusic — https://luxuriamusic.com/
+- Sovietwave — https://sovietwave.su/
+- SomaFM — https://somafm.com/player24/ — favourites shown by default:
+  Bossa Beyond, DEF CON Radio, Groove Salad, Groove Salad 2, Groove Salad Classic,
+  Illinois Street Lounge, Secret Agent, Tiki Time. All other SomaFM stations available
+  but tucked under a "more" section.
+
+## Wanted
+
+- Main job: listening. A comfortable player.
+- Now playing: artist and title, if cheap to get.
+- Favourite stations; favourite tracks (titles only, nothing downloaded) with links out
+  to YouTube search etc.
+- Reconnect on stream drop; if it does not recover within some time, pause and/or alert.
+- Quality choice: low / medium / max, max by default.
+- Track cover art, if there is a free and cheap source. Optional.
+- Play history, if easy.
+- Ideally static (no backend). Investigate whether that is possible; if not, consider a
+  small backend, which would also make shared history possible.
+
+## Research, 28 Nov 2026
+
+All four stations have HTTPS streams, so a page served over HTTPS can play them.
+
+| Station | Streams (HTTPS) | Now playing | CORS |
+|---|---|---|---|
+| SomaFM | `somafm.com/channels.json` lists per-channel playlists: MP3 256 (mp3 "highest"), AAC 128, AAC+ 64, AAC+ 32; `.pls` → `https://ice*.somafm.com/<id>-256-mp3` etc. | `https://somafm.com/songs/<id>.json` (artist, title, album, sometimes albumArt) | yes, `*` |
+| Sovietwave | `https://station.waveradio.org/soviet` (AAC 128), `/soviet.mp3` (MP3 128) | `https://core.waveradio.org/public/current?station=soviet` (artist, title, city, links); also `/public/history` and Icecast `status-json.xsl` | yes, `*` |
+| Lounge Radio | `https://de1.streamhosting.ch/lounge128.mp3` (also `fr1`), `lounge64.aac`, `lounge128.ogg` | Icecast `https://de1.streamhosting.ch/status-json.xsl` → `title` "Artist - Title" | yes, `*` |
+| LuxuriaMusic | `https://cc181.cir.st/LUXOTRON` (AAC 64), `/LUXOMP3` (MP3 64); only 64 kbps exists | `https://media.luxuriamusic.com/nowplaying_onair.txt` ("ARTIST - TITLE") | **no** CORS header |
+
+Cover art: iTunes Search API (`itunes.apple.com/search?entity=song`) is free, keyless, CORS `*`.
+Deezer search returns covers but no `Access-Control-Allow-Origin` for arbitrary origins.
+MusicBrainz returned 503 during the test. Public CORS proxies: corsproxy.io now needs a key,
+allorigins timed out — not dependable.
+
+Conclusion: everything except Luxuria's track title works from a purely static page.
+Luxuria needs one tiny proxy (nginx `location` on the host that serves the page, or a
+free Cloudflare Worker). History and favourites fit in localStorage; a server is only
+needed for cross-device sync.
