@@ -53,8 +53,8 @@ export function App() {
   ];
   return (
     <div class="poster">
+      <Backdrop />
       <section class="block" aria-label="Now playing">
-        <Backdrop />
         <header class="masthead">
           <nav class="tabs" role="tablist" aria-label="Sections">
             {tabs.map(([id, label, n]) => (

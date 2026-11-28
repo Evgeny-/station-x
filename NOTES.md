@@ -60,7 +60,7 @@ All have HTTPS streams and CORS-open now-playing:
 
 ## Design and playback notes (28 Nov 2026)
 
-- Design: direction 2a "Charade" (mockups/2a-listening-post.html), name "Listening Post".
+- Design: direction 2a "Charade" (mockups/2a-listening-post.html), named "Listening Post" in the mockups; the app is called Station X (Bletchley Park's codename).
 - Every stream sends CORS headers, so audio runs through Web Audio: `fx` element → analyser → gain.
   The Charade waves follow lows / mids / highs. A stream that stops sending CORS is retried on a
   plain element (no visuals) every other attempt. iOS skips Web Audio (it would stop playback when
@@ -78,7 +78,9 @@ All have HTTPS streams and CORS-open now-playing:
 - The waves band is gone; `src/ui/backdrop.tsx` draws the pattern behind the block with WebGL 2, in tones a
   few percent towards the ink so text stays readable. Nothing scrolls: shapes swell and ripple in place
   with lows, mids, highs and beats (`src/features.ts`, per-band automatic gain). The spiral turns with
-  inertia and drifts between directions. A new station slides in as a fresh sheet (900 ms); text colours
+  inertia and drifts between directions. The canvas is fixed under the whole page: patterns compose
+  around the block and run on, at 60% strength, under the list, which has no fill or rules of its own
+  (the on-air row is a sheet of ink, like the On Air chip). A new station slides in as a fresh sheet (900 ms); text colours
   flip halfway. No WebGL 2 → plain block colour. Reduced motion → static.
 - Logos in `public/logos/`: Lounge Radio's and LuxuriaMusic's own icons; Sovietwave's square logo is
   composed from its official "Советская волна" wordmark over a striped sun like the one in its icon.

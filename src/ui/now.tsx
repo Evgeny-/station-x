@@ -82,7 +82,7 @@ export function Now() {
   const st = station.value;
   const t = nowPlaying.value;
   const known = !!(st && t?.title && !isStationId(t, st));
-  const [main, sub] = splitTitle(known ? t!.title : (st?.name ?? "Listening Post"));
+  const [main, sub] = splitTitle(known ? t!.title : (st?.name ?? "Station X"));
   const artist = known ? t!.artist : (st?.description ?? "Pick a station to start listening.");
   const listeners = st?.listeners ? `${st.listeners.toLocaleString("en")} listening` : "";
   const second = known ? t!.album || listeners : "";

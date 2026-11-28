@@ -94,7 +94,7 @@ export function Transport() {
         <PlayShape on={isOn.value} />
       </button>
       <div class="on-air">
-        <strong>{st?.name ?? "Listening Post"}</strong>
+        <strong>{st?.name ?? "Station X"}</strong>
         <span class="label">{st ? detail : "Pick a station"}</span>
       </div>
       <QualityPicker class="quality" />

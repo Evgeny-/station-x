@@ -1,5 +1,5 @@
 /*
- * Listening Post — design direction 2a "Charade" (see mockups/2a-listening-post.html).
+ * Station X — design direction 2a "Charade" (see mockups/2a-listening-post.html).
  * Palette sampled from the Anatomy of a Murder poster and Vertigo; credit typography after the
  * Charade and North by Northwest title sequences.
  * Geometry rule: nothing in the now-playing block may change size with the content.
@@ -48,7 +48,7 @@ body {
   margin: 0;
 }
 body {
-  background: var(--paper);
+  background: var(--mustard);
   color: var(--ink);
   font: 400 15px/1.45 var(--sans);
   font-variant-numeric: tabular-nums;
@@ -115,9 +115,7 @@ img {
   top: 0;
   height: 100vh;
   height: 100dvh;
-  background: var(--mustard);
   color: var(--ink);
-  isolation: isolate;
   overflow: hidden;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -125,13 +123,15 @@ img {
   grid-template-columns: minmax(0, 1fr);
   padding: 26px 0 0 var(--pad);
 }
-/* The shader canvas sits under the block's content, above its plain colour. */
+/* The shader canvas lies under the whole page, both columns; without WebGL the body's colour shows. */
 .backdrop {
-  position: absolute;
-  inset: 0;
+  position: fixed;
+  top: 0;
+  left: 0;
   z-index: -1;
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  height: 100lvh;
   pointer-events: none;
 }
 .masthead {
@@ -553,44 +553,65 @@ img {
   background: var(--ink);
 }
 
-/* ================= the paper column ================= */
+/* ================= the list: on the same sheet as the block ================= */
 .paper {
   position: relative;
-  padding: 26px var(--pad) 80px 0;
+  padding: 26px var(--pad) 80px 16px;
+}
+/* small labels instead of headings: the menu already names the section */
+.paper-head,
+.group {
+  display: block;
+  padding: 22px 0 10px 48px;
 }
 .paper-head {
   display: flex;
   justify-content: space-between;
-  align-items: end;
+  align-items: baseline;
   gap: 16px;
-  padding: 0 0 12px 40px;
-  border-bottom: 2px solid var(--ink);
 }
-.paper-head h2 {
-  margin: 0;
-  font: 400 46px/0.8 var(--gothic);
-  text-transform: uppercase;
-  letter-spacing: 0.01em;
+.list > .group:first-child,
+.paper > .paper-head:first-child {
+  padding-top: 26px;
 }
 .list {
   list-style: none;
   margin: 0;
   padding: 0;
 }
-.divider {
-  height: 0;
-  border-top: 2px solid var(--ink);
-  margin-top: 10px;
-}
+/* A row has no rule or fill of its own; a sheet of ink behind it shows on hover (faintly),
+   for the tuned station (a little more) and for the station on air (fully, like the On Air chip). */
 .st {
   position: relative;
+  isolation: isolate;
   display: grid;
-  grid-template-columns: 40px 60px minmax(0, 1fr) 40px;
+  grid-template-columns: 34px 60px minmax(0, 1fr) 40px;
   align-items: center;
   gap: 0 14px;
-  padding: 11px 0;
-  border-bottom: 1px solid var(--ink);
-  background: var(--paper);
+  margin: 0 -10px 0 -16px;
+  padding: 8px 10px 8px 16px;
+}
+.st::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--ink);
+  opacity: 0;
+  clip-path: polygon(0 4%, 100% 0, 99.4% 100%, 0.6% 95%);
+  transition: opacity 0.15s;
+}
+.st:hover::before {
+  opacity: 0.07;
+}
+.st.is-current::before {
+  opacity: 0.1;
+}
+.st.is-on {
+  color: var(--mustard);
+}
+.st.is-on::before {
+  opacity: 1;
 }
 .num {
   font: 600 11px/1 var(--sans);
@@ -680,7 +701,7 @@ img {
 }
 .st-hit {
   position: absolute;
-  inset: 0 40px 0 0;
+  inset: 0 50px 0 0;
   z-index: 1;
 }
 .star {
@@ -701,23 +722,10 @@ img {
 .st.is-current:not(.is-on) .num {
   color: var(--vermilion);
 }
-/* the station on air: a strip in the station's accent that overhangs into the block,
-   stopping short of the title's margin so it never covers a letter */
-.st.is-on {
-  background: var(--vermilion);
-  color: var(--paper);
-  border-bottom-color: var(--vermilion);
-  margin-left: calc(12px - var(--pad));
-  padding-left: calc(var(--pad) - 12px);
-  clip-path: polygon(0 4%, 100% 0, 100% 100%, 1% 96%);
-  z-index: 3;
-}
-.list.extra {
-  margin-top: 8px;
-}
 .list.extra .st {
-  grid-template-columns: 40px minmax(0, 1fr) 40px;
-  padding: 6px 0;
+  grid-template-columns: 34px minmax(0, 1fr) 40px;
+  padding-top: 4px;
+  padding-bottom: 4px;
 }
 .list.extra .st-name {
   font-size: 22px;
@@ -726,7 +734,7 @@ img {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin: 18px 0 0 40px;
+  margin: 18px 0 0 48px;
 }
 .more i {
   display: grid;
@@ -734,7 +742,7 @@ img {
   width: 30px;
   height: 30px;
   background: var(--ink);
-  color: var(--paper);
+  color: var(--mustard);
   font: 400 26px/1 var(--gothic);
   font-style: normal;
   clip-path: polygon(0 5%, 100% 0, 96% 100%, 4% 95%);
@@ -748,13 +756,13 @@ img {
   text-underline-offset: 3px;
 }
 .foot {
-  margin: 46px 0 0 40px;
+  margin: 46px 0 0 48px;
   font-size: 12px;
   color: var(--ink-soft);
   max-width: 52ch;
 }
 .empty {
-  margin: 24px 0 0 40px;
+  margin: 24px 0 0 48px;
   color: var(--ink-soft);
   max-width: 42ch;
 }
@@ -762,11 +770,10 @@ img {
 /* saved + history */
 .tr {
   display: grid;
-  grid-template-columns: 40px 48px minmax(0, 1fr) auto 40px;
+  grid-template-columns: 34px 48px minmax(0, 1fr) auto 40px;
   align-items: center;
   gap: 0 14px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--ink);
+  padding: 7px 0;
 }
 .tr img,
 .tr-noart,
@@ -817,8 +824,7 @@ img {
   border-bottom: 1.5px solid var(--ink);
 }
 .day {
-  padding: 22px 0 8px 40px;
-  border-bottom: 2px solid var(--ink);
+  padding: 22px 0 8px 48px;
 }
 .time {
   font: 600 11px/1 var(--sans);
@@ -978,6 +984,7 @@ img {
     padding: 24px 16px 120px;
   }
   .paper-head,
+  .group,
   .more,
   .foot,
   .day,
@@ -988,6 +995,8 @@ img {
   .st {
     grid-template-columns: 30px 54px minmax(0, 1fr) 40px;
     gap: 0 12px;
+    margin: 0 -16px;
+    padding: 8px 16px;
   }
   .thumb:not(.art):not(.badge) {
     width: 54px;
@@ -995,10 +1004,6 @@ img {
   }
   .st-name {
     font-size: 25px;
-  }
-  .st.is-on {
-    margin: 0 -16px;
-    padding: 11px 16px;
   }
   .tr {
     grid-template-columns: 34px 44px minmax(0, 1fr) 40px;

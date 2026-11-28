@@ -71,15 +71,20 @@ export function StationsPanel() {
   useFlip(list, liked.map((s) => s.id).join());
   return (
     <>
-      <div class="paper-head">
-        <h2>Stations</h2>
-        <span class="label">{liked.length + rest.length} on the dial</span>
-      </div>
       <ol class="list" ref={list}>
+        {liked.length > 0 && (
+          <li class="group label" aria-hidden="true">
+            Favourites
+          </li>
+        )}
         {liked.map((s, i) => (
           <StationRow key={s.id} st={s} n={i + 1} />
         ))}
-        {liked.length > 0 && rest.length > 0 && <li class="divider" aria-hidden="true" />}
+        {rest.length > 0 && (
+          <li class="group label" data-key="group:dial" aria-hidden="true">
+            On the dial
+          </li>
+        )}
         {rest.map((s, i) => (
           <StationRow key={s.id} st={s} n={liked.length + i + 1} />
         ))}
@@ -167,11 +172,8 @@ export function SavedPanel() {
   const list = favTracks.value;
   return (
     <>
-      <div class="paper-head">
-        <h2>Saved tracks</h2>
-        <span class="label">
-          {list.length} {list.length === 1 ? "track" : "tracks"}
-        </span>
+      <div class="paper-head label">
+        {list.length} saved {list.length === 1 ? "track" : "tracks"}
       </div>
       {list.length ? (
         <ol class="list">
@@ -196,10 +198,7 @@ export function HistoryPanel() {
   }
   return (
     <>
-      <div class="paper-head">
-        <h2>History</h2>
-        <span class="label">{list.length} songs</span>
-      </div>
+      <div class="paper-head label">{list.length} songs heard</div>
       {list.length ? (
         <>
           {days.map(([d, rows]) => (

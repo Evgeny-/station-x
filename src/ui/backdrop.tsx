@@ -4,7 +4,8 @@ import { BANDS, Features } from "../features";
 import { PATTERNS, theme, type Theme } from "../themes";
 
 /*
- * The block's background: one fragment shader drawing the station's sheet of paper.
+ * The page's background: one fragment shader drawing the station's sheet of paper behind both columns.
+ * Patterns compose around the now-playing block (the "stage") and run on, quieter, under the list.
  * Patterns are cut-paper shapes in tones of the block colour (a few percent towards the ink),
  * so text stays readable and the movement is something you notice rather than watch.
  * Nothing scrolls: the shapes stand in place and swell, part or ripple with the music.
@@ -21,7 +22,8 @@ void main() {
 const FRAG = /* glsl */ `#version 300 es
 precision highp float;
 
-uniform vec2 uRes;      // CSS px
+uniform vec2 uRes;      // whole canvas, CSS px
+uniform vec4 uStage;    // x, y, w, h: the area the patterns compose around (the block, or the phone's screen)
 uniform float uScale;   // device px per CSS px
 uniform float uTime;
 uniform vec3 uBg[2];    // [0] the sheet being covered, [1] the current one
@@ -36,6 +38,7 @@ uniform sampler2D uSpec;
 out vec4 outColor;
 
 float AA;
+vec2 R;                 // stage size
 
 float hash1(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -51,10 +54,10 @@ vec3 charade(vec2 p, Pal c, float s) {
   for (int i = 0; i < 3; i++) {
     float fi = float(i);
     float band = i == 0 ? uAudio.x : (i == 1 ? uAudio.y : uAudio.z);
-    float len = uRes.x * (0.62 - 0.12 * fi) * (0.85 + 0.3 * s);
-    float amp = uRes.y * (0.03 + 0.09 * band + 0.035 * uAudio.w);
+    float len = R.x * (0.62 - 0.12 * fi) * (0.85 + 0.3 * s);
+    float amp = R.y * (0.03 + 0.09 * band + 0.035 * uAudio.w);
     float breathe = 0.65 + 0.35 * cos(uTime * (0.31 + 0.11 * fi) + s * 6.28 + fi * 2.0);
-    float y = uRes.y * (0.46 + 0.15 * fi) + amp * breathe * sin(6.2832 * p.x / len + s * 3.0 + fi * 1.9);
+    float y = R.y * (0.46 + 0.15 * fi) + amp * breathe * sin(6.2832 * p.x / len + s * 3.0 + fi * 1.9);
     float th = (i == 0 ? 56.0 : (i == 1 ? 34.0 : 20.0)) * (0.8 + 0.45 * band);
     vec3 tone = i == 0 ? c.t2 : (i == 1 ? c.t3 : c.t1);
     col = mix(col, tone, fill(abs(p.y - y) - th * 0.5));
@@ -64,7 +67,7 @@ vec3 charade(vec2 p, Pal c, float s) {
 
 // A speaker cone behind the cover: rings pulled in by the bass, rippled by the mids.
 vec3 rings(vec2 p, Pal c, float s) {
-  vec2 d = p - vec2(uRes.x * (0.74 + 0.08 * s), uRes.y * 0.3);
+  vec2 d = p - vec2(R.x * (0.74 + 0.08 * s), R.y * 0.3);
   float r = length(d);
   float a = atan(d.y, d.x);
   float lam = 38.0 + 12.0 * s;
@@ -74,7 +77,7 @@ vec3 rings(vec2 p, Pal c, float s) {
   float idx = floor(f);
   float band = (abs(fract(f) - 0.5) - 0.25) * lam;
   vec3 tone = mod(idx, 7.0) == 3.0 ? c.t3 : (mod(idx, 2.0) < 1.0 ? c.t1 : c.t2);
-  float fade = 1.0 - smoothstep(uRes.y * 0.55, uRes.y * 1.05, r);
+  float fade = 1.0 - smoothstep(R.y * 0.55, R.y * 1.05, r);
   return mix(c.bg, tone, fill(band) * fade);
 }
 
@@ -83,8 +86,8 @@ vec3 strips(vec2 p, Pal c, float s) {
   float pitch = 26.0 + 8.0 * s;
   float i = floor(p.x / pitch);
   float cx = (i + 0.5) * pitch;
-  float v = spec(cx / uRes.x);
-  float top = uRes.y * (0.84 - 0.48 * v - 0.04 * uAudio.w) + (p.x - cx) * (hash1(i + s * 31.0) - 0.5) * 0.3;
+  float v = spec((cx + uStage.x) / uRes.x);
+  float top = R.y * (0.84 - 0.48 * v - 0.04 * uAudio.w) + (p.x - cx) * (hash1(i + s * 31.0) - 0.5) * 0.3;
   float side = abs(p.x - cx) - (pitch * 0.5 - 4.0);
   vec3 col = mix(c.bg, mod(i, 2.0) < 1.0 ? c.t1 : c.t2, fill(max(side, top - p.y)));
   // a scrap of accent paper on the loudest strips
@@ -95,13 +98,13 @@ vec3 strips(vec2 p, Pal c, float s) {
 // Halftone, as if printed: two soft blobs of dots that grow with lows and mids, highs make dots flicker.
 vec3 halftone(vec2 p, Pal c, float s) {
   float ang = 0.26 + 0.2 * s;
-  mat2 R = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
+  mat2 rot = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
   float cell = 14.0;
-  vec2 q = R * p;
+  vec2 q = rot * p;
   vec2 g = (floor(q / cell) + 0.5) * cell;
-  vec2 gc = transpose(R) * g;
-  float f1 = 1.0 - smoothstep(0.0, uRes.y * (0.4 + 0.1 * uAudio.x + 0.06 * uAudio.w), length(gc - vec2(uRes.x * (0.7 + 0.1 * s), uRes.y * 0.34)));
-  float f2 = 1.0 - smoothstep(0.0, uRes.y * (0.26 + 0.12 * uAudio.y), length(gc - vec2(uRes.x * 0.18, uRes.y * 0.82)));
+  vec2 gc = transpose(rot) * g;
+  float f1 = 1.0 - smoothstep(0.0, R.y * (0.4 + 0.1 * uAudio.x + 0.06 * uAudio.w), length(gc - vec2(R.x * (0.7 + 0.1 * s), R.y * 0.34)));
+  float f2 = 1.0 - smoothstep(0.0, R.y * (0.26 + 0.12 * uAudio.y), length(gc - vec2(R.x * 0.18, R.y * 0.82)));
   float v = max(f1, 0.85 * f2);
   float rad = cell * 0.47 * clamp(v * (0.8 + 0.45 * uAudio.z * hash2(g)), 0.0, 1.0);
   vec3 tone = v > 0.55 ? c.t2 : c.t1;
@@ -110,9 +113,9 @@ vec3 halftone(vec2 p, Pal c, float s) {
 
 // A striped sun on the horizon; slats open with the mids, reflections stretch with the spectrum.
 vec3 sunset(vec2 p, Pal c, float s) {
-  float hz = uRes.y * 0.58;
-  vec2 o = vec2(uRes.x * (0.4 + 0.2 * s), hz);
-  float R = min(uRes.x, uRes.y) * (0.3 + 0.03 * uAudio.x + 0.03 * uAudio.w);
+  float hz = R.y * 0.58;
+  vec2 o = vec2(R.x * (0.4 + 0.2 * s), hz);
+  float R = min(R.x, R.y) * (0.3 + 0.03 * uAudio.x + 0.03 * uAudio.w);
   float sun = max(length(p - o) - R, p.y - hz);
   float y0 = hz - R * 0.66;
   float t = clamp((p.y - y0) / (hz - y0), 0.0, 1.0);
@@ -139,20 +142,20 @@ vec3 zigzag(vec2 p, Pal c, float s) {
   float f = y / S;
   float idx = floor(f);
   vec3 tone = mod(idx, 5.0) < 1.0 ? c.t3 : (mod(idx, 2.0) < 1.0 ? c.t1 : c.t2);
-  float mask = 0.5 + 0.5 * smoothstep(0.0, uRes.y * 0.45, p.y);
+  float mask = 0.5 + 0.5 * smoothstep(0.0, R.y * 0.45, p.y);
   return mix(c.bg, tone, fill((abs(fract(f) - 0.5) - 0.22) * S) * mask);
 }
 
 // The Vertigo spiral, always turning: the music sets its speed (uSpin), the mids fatten the arms.
 vec3 vertigo(vec2 p, Pal c, float s) {
-  vec2 d = p - vec2(uRes.x * (0.68 + 0.1 * s), uRes.y * 0.4);
+  vec2 d = p - vec2(R.x * (0.68 + 0.1 * s), R.y * 0.4);
   float r = max(length(d), 1.0);
   float a = atan(d.y, d.x);
   float arms = 3.0;
   float twist = 2.2 + 0.6 * s;
   float f = arms * a / 6.2832 + twist * log(r) - uSpin;
   float g = length(vec2(arms / (6.2832 * r), twist / r));
-  float fade = smoothstep(10.0, 60.0, r) * (1.0 - smoothstep(uRes.y * 0.6, uRes.y * 1.15, r));
+  float fade = smoothstep(10.0, 60.0, r) * (1.0 - smoothstep(R.y * 0.6, R.y * 1.15, r));
   float half_ = 0.22 + 0.07 * uAudio.y;
   vec3 col = mix(c.bg, c.t1, fill((abs(fract(f) - 0.5) - half_) / g) * fade);
   return mix(col, c.t3, fill(r - 7.0 - 5.0 * uAudio.w));
@@ -168,20 +171,24 @@ vec3 sheet(int k, vec2 p) {
   c.t3 = mix(uBg[k], uHot[k], 0.2 * q);
   c.hot = uHot[k];
   float s = uSeed[k];
+  p -= uStage.xy;
+  vec3 col = c.bg;
   switch (uPat[k]) {
-    case 0: return charade(p, c, s);
-    case 1: return rings(p, c, s);
-    case 2: return strips(p, c, s);
-    case 3: return halftone(p, c, s);
-    case 4: return sunset(p, c, s);
-    case 5: return zigzag(p, c, s);
-    case 6: return vertigo(p, c, s);
+    case 0: col = charade(p, c, s); break;
+    case 1: col = rings(p, c, s); break;
+    case 2: col = strips(p, c, s); break;
+    case 3: col = halftone(p, c, s); break;
+    case 4: col = sunset(p, c, s); break;
+    case 5: col = zigzag(p, c, s); break;
+    case 6: col = vertigo(p, c, s); break;
   }
-  return c.bg;
+  // quieter beyond the stage, under the list, so its small text stays easy to read
+  return mix(c.bg, col, mix(1.0, 0.6, smoothstep(R.x - 20.0, R.x + 140.0, p.x)));
 }
 
 void main() {
   AA = 0.75 / uScale;
+  R = uStage.zw;
   vec2 p = vec2(gl_FragCoord.x, uRes.y * uScale - gl_FragCoord.y) / uScale;
   vec3 col;
   if (uWipe >= 1.0) {
@@ -205,7 +212,7 @@ void main() {
 }`;
 
 const WIPE_MS = 900;
-const MAX_PIXELS = 2.4e6;
+const MAX_PIXELS = 3e6;
 const FRAME_MS = 22; // about 45 fps is plenty for something this slow
 
 const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
@@ -250,7 +257,7 @@ function mount(canvas: HTMLCanvasElement): () => void {
     }
     gl.useProgram(prog);
     loc = {};
-    for (const n of ["uRes", "uScale", "uTime", "uBg", "uInk", "uHot", "uPat", "uSeed", "uWipe", "uAudio", "uSpin", "uSpec"])
+    for (const n of ["uRes", "uScale", "uTime", "uBg", "uInk", "uHot", "uPat", "uSeed", "uWipe", "uAudio", "uSpin", "uSpec", "uStage"])
       loc[n] = gl.getUniformLocation(prog, n);
     gl.bindVertexArray(gl.createVertexArray());
     gl.activeTexture(gl.TEXTURE0);
@@ -276,6 +283,7 @@ function mount(canvas: HTMLCanvasElement): () => void {
   let lastDraw = 0;
   let w = 1;
   let h = 1;
+  let stage = [0, 0, 1, 1];
   let ok = false;
   // The spiral's turning: a velocity with inertia, so it never jumps. While music plays it spins
   // faster with the energy and every minute or so drifts into the other direction.
@@ -307,12 +315,19 @@ function mount(canvas: HTMLCanvasElement): () => void {
     canvas.width = Math.max(1, Math.round(w * scale));
     canvas.height = Math.max(1, Math.round(h * scale));
     gl.viewport(0, 0, canvas.width, canvas.height);
+    // Desktop: the sticky block on the left. Phone (block scrolls with the page): the whole screen.
+    const block = document.querySelector<HTMLElement>(".block");
+    stage =
+      block && getComputedStyle(block).position === "sticky"
+        ? [0, 0, block.getBoundingClientRect().width, h]
+        : [0, 0, w, h];
   };
 
   /** Draws one frame; true while the slide-in is still running. */
   const draw = (now: number): boolean => {
     const progress = reduced.matches ? 1 : Math.min(1, (now - wipeFrom) / WIPE_MS);
     gl.uniform2f(loc.uRes, w, h);
+    gl.uniform4f(loc.uStage, stage[0], stage[1], stage[2], stage[3]);
     gl.uniform1f(loc.uScale, canvas.width / w);
     gl.uniform1f(loc.uTime, (now / 1000) % 3600);
     gl.uniform1f(loc.uWipe, ease(progress));
@@ -352,10 +367,8 @@ function mount(canvas: HTMLCanvasElement): () => void {
   };
 
   ok = init();
-  if (!ok) {
-    canvas.hidden = true;
-    return () => {};
-  }
+  canvas.hidden = !ok;
+  if (!ok) return () => {};
   resize();
   draw(performance.now());
 
