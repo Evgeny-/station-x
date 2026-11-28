@@ -59,6 +59,8 @@ let lastClock = 0;
 let lastClockAt = 0;
 let retryTimer: number | undefined;
 let mirrors: string[] = [];
+/** The URL we last asked the element to play; events for anything else are stale. */
+let expectedSrc = "";
 const playlistCache = new Map<string, string[]>();
 
 async function resolve(s: StreamOption): Promise<string[]> {
@@ -95,6 +97,7 @@ async function connect() {
   status.value = outageStart ? "reconnecting" : "connecting";
   connectStarted = Date.now();
   lastClock = 0;
+  expectedSrc = url;
   audio.src = url;
   try {
     await audio.play();
@@ -104,7 +107,8 @@ async function connect() {
       stop("paused");
       return;
     }
-    if ((err as DOMException).name !== "AbortError") scheduleReconnect();
+    // The "error" event may already have handled this attempt.
+    if ((err as DOMException).name !== "AbortError" && expectedSrc === url) scheduleReconnect();
   }
 }
 
@@ -116,11 +120,17 @@ function scheduleReconnect() {
   attempt += 1;
   const delay = Math.min(1000 * 2 ** (attempt - 1), 10_000);
   status.value = "reconnecting";
-  audio.removeAttribute("src");
-  audio.load();
+  clearSrc();
   retryIn.value = Math.ceil(delay / 1000);
   clearTimeout(retryTimer);
   retryTimer = window.setTimeout(connect, delay);
+}
+
+function clearSrc() {
+  // Clearing src makes the element fire "error"/"emptied"; expectedSrc="" marks those as ours.
+  expectedSrc = "";
+  audio.removeAttribute("src");
+  audio.load();
 }
 
 function giveUp() {
@@ -134,8 +144,7 @@ function stop(next: Status) {
   active = false;
   clearTimeout(retryTimer);
   audio.pause();
-  audio.removeAttribute("src");
-  audio.load();
+  clearSrc();
   outageStart = null;
   attempt = 0;
   retryIn.value = 0;
@@ -153,8 +162,10 @@ function notify(text: string) {
   }
 }
 
+const isCurrent = () => active && expectedSrc !== "" && audio.src === expectedSrc;
+
 audio.addEventListener("playing", () => {
-  if (!active) return;
+  if (!isCurrent()) return;
   status.value = "playing";
   outageStart = null;
   attempt = 0;
@@ -163,7 +174,7 @@ audio.addEventListener("playing", () => {
 });
 for (const ev of ["error", "ended", "stalled"] as const) {
   audio.addEventListener(ev, () => {
-    if (!active) return;
+    if (!isCurrent()) return;
     // "stalled" fires harmlessly during buffering; the watchdog decides.
     if (ev === "stalled") return;
     scheduleReconnect();
@@ -256,4 +267,9 @@ export function askNotifications() {
   if ("Notification" in window && Notification.permission === "default") {
     Notification.requestPermission().catch(() => {});
   }
+}
+
+// Dev-only handle for testing failure recovery from the console.
+if (import.meta.env.DEV) {
+  (window as unknown as { __radio: unknown }).__radio = { audio, status, station };
 }

@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radio · Cut Paper</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Arvo:wght@400;700&family=League+Gothic&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --mustard: #EDA706;
+    --vermilion: #DD4224;
+    --paper: #F6F6F3;
+    --ink: #1A1819;
+    --blue: #6A92CD;
+    --rule: rgba(26, 24, 25, .16);
+    --gothic: "League Gothic", "Impact", sans-serif;
+    --slab: "Arvo", Georgia, serif;
+    --sans: "Archivo", system-ui, sans-serif;
+    --art: min(34vw, 46vh);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font: 400 15px/1.45 var(--sans);
+    font-variation-settings: "wdth" 100;
+    overflow-x: hidden;
+  }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  a { color: inherit; }
+  img { display: block; }
+
+  /* ---------- poster split ---------- */
+  .poster {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    min-height: 100vh;
+  }
+
+  /* ---------- the mustard block ---------- */
+  .block {
+    position: sticky; top: 0;
+    height: 100vh;
+    background: var(--mustard);
+    overflow: hidden;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    padding: 28px 0 0 40px;
+  }
+  .masthead {
+    display: flex; align-items: baseline; gap: 28px; flex-wrap: wrap;
+    padding-right: 40px;
+  }
+  .wordmark {
+    font: 400 44px/0.8 var(--gothic);
+    letter-spacing: .02em;
+    text-transform: uppercase;
+    display: inline-flex; align-items: baseline;
+  }
+  .wordmark b {
+    font-weight: 400;
+    display: inline-block;
+    background: var(--ink); color: var(--mustard);
+    padding: 4px 6px 0;
+    margin-right: 2px;
+    clip-path: polygon(0 4%, 100% 0, 96% 100%, 3% 96%);
+  }
+  .tabs { display: flex; gap: 22px; margin-left: auto; }
+  .tab {
+    font: 700 13px/1 var(--slab);
+    text-transform: uppercase; letter-spacing: .08em;
+    padding: 6px 0;
+    border-bottom: 3px solid transparent;
+  }
+  .tab[aria-selected="true"] { border-color: var(--ink); }
+  .tab .n { font-weight: 400; opacity: .7; }
+
+  .now {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    padding: 24px 0 12px;
+    min-height: 0;
+  }
+  .now-head {
+    position: relative; z-index: 2;
+    max-width: calc(100% - var(--art) - 80px);
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    font: 700 12px/1 var(--slab); text-transform: uppercase; letter-spacing: .12em;
+    margin-bottom: 18px;
+  }
+  .chip {
+    background: var(--ink); color: var(--mustard);
+    padding: 7px 10px 6px;
+    clip-path: polygon(0 0, 100% 6%, 98% 100%, 2% 92%);
+  }
+  .chip[data-state="reconnecting"] { background: var(--paper); color: var(--ink); }
+
+  .art-wrap {
+    position: absolute;
+    right: 40px; top: 6%;
+    width: var(--art);
+    aspect-ratio: 1;
+    animation: drop .5s cubic-bezier(.2, .8, .3, 1) both .15s;
+  }
+  .art-wrap::before {           /* the black paper behind the cover */
+    content: ""; position: absolute; inset: 0;
+    background: var(--ink);
+    transform: translate(-7%, 8%) rotate(-3deg);
+    clip-path: polygon(4% 0, 100% 6%, 94% 100%, 0 90%);
+  }
+  .art {
+    position: relative; width: 100%; height: 100%; object-fit: cover;
+    clip-path: polygon(0 3%, 92% 0, 100% 78%, 95% 100%, 8% 96%, 3% 60%);
+  }
+
+  .title {
+    position: relative; z-index: 2;
+    margin: 0 -2vw 0 -6px;   /* the right edge crops the last letter, Reid Miles-style */
+    font: 400 clamp(120px, 17vw, 300px)/0.8 var(--gothic);
+    text-transform: uppercase;
+    letter-spacing: -.005em;
+    white-space: nowrap;
+  }
+  .title span { display: block; animation: slide .25s ease-out both; }
+  .title span:nth-child(2) { animation-delay: .06s; }
+  .artist {
+    display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap;
+    margin: 18px 0 0;
+    font: 800 30px/1 var(--sans);
+    font-variation-settings: "wdth" 62;
+    text-transform: uppercase; letter-spacing: .01em;
+    animation: slide .25s ease-out both .12s;
+  }
+  .artist small {
+    font: 400 14px/1.2 var(--slab); text-transform: none; letter-spacing: 0;
+  }
+
+  .actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px;
+    margin-top: 22px; padding-right: 40px;
+    font: 600 13px/1 var(--sans);
+    font-variation-settings: "wdth" 75;
+    text-transform: uppercase; letter-spacing: .1em;
+  }
+  .save {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--ink); color: var(--paper);
+    padding: 11px 16px 10px 12px;
+    clip-path: polygon(0 0, 100% 4%, 97% 100%, 2% 94%);
+  }
+  .save svg { width: 18px; height: 18px; }
+  .save[aria-pressed="true"] svg path { fill: var(--vermilion); stroke: var(--vermilion); }
+  .actions a { text-decoration: none; border-bottom: 2px solid var(--ink); padding-bottom: 3px; }
+  .actions a:hover { border-color: transparent; }
+
+  /* ---------- transport on the block ---------- */
+  .transport {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    align-items: center; gap: 28px;
+    padding: 18px 40px 26px 0;
+    border-top: 2px solid var(--ink);
+    margin-top: 12px;
+  }
+  .play { width: 84px; height: 64px; }
+  .play svg { width: 100%; height: 100%; }
+  .on-air {
+    min-width: 0;
+    font: 700 12px/1.3 var(--slab); text-transform: uppercase; letter-spacing: .1em;
+  }
+  .on-air strong { display: block; font: 400 30px/1 var(--gothic); letter-spacing: .02em; }
+  .quality { display: flex; gap: 2px; }
+  .quality button {
+    font: 700 12px/1 var(--slab); text-transform: uppercase; letter-spacing: .08em;
+    padding: 9px 10px 8px;
+  }
+  .quality button[aria-pressed="true"] { background: var(--ink); color: var(--mustard); }
+  .volume {
+    display: flex; flex-direction: column-reverse; align-items: flex-start; gap: 3px;
+    height: 58px; justify-content: flex-start;
+  }
+  .volume button {
+    height: 5px;
+    border: 1.5px solid var(--ink);
+    background: transparent;
+    transition: background .12s;
+  }
+  .volume button.on { background: var(--ink); }
+  .vol-label {
+    font: 700 11px/1 var(--slab); text-transform: uppercase; letter-spacing: .1em;
+    writing-mode: vertical-rl; transform: rotate(180deg);
+  }
+  .vol { display: flex; align-items: flex-end; gap: 10px; }
+
+  /* ---------- paper column ---------- */
+  .paper {
+    position: relative;
+    padding: 28px 40px 80px 0;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 calc(25% - 1px), var(--rule) calc(25% - 1px) 25%);
+  }
+  .paper-head {
+    display: flex; justify-content: space-between; align-items: baseline;
+    padding-left: 36px;
+    border-bottom: 2px solid var(--ink);
+    padding-bottom: 10px;
+  }
+  .paper-head h2 { margin: 0; font: 400 44px/0.85 var(--gothic); text-transform: uppercase; }
+  .paper-head span { font: 700 12px/1 var(--slab); text-transform: uppercase; letter-spacing: .1em; }
+
+  .alert {
+    position: relative;
+    margin: 18px 0 6px 36px;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: baseline;
+    background: var(--ink); color: var(--paper);
+    padding: 14px 18px 13px;
+    clip-path: polygon(0 0, 100% 3%, 99% 100%, 1% 94%);
+  }
+  .alert b { font: 400 24px/0.9 var(--gothic); text-transform: uppercase; letter-spacing: .02em; color: var(--mustard); }
+  .alert p { margin: 0; font: 400 14px/1.35 var(--sans); }
+  .alert .meta { grid-column: 2; font: 700 11px/1.2 var(--slab); text-transform: uppercase; letter-spacing: .1em; opacity: .75; }
+  .alert .meta button { text-decoration: underline; letter-spacing: inherit; text-transform: inherit; font: inherit; color: var(--paper); margin-left: 8px; }
+
+  .stations { list-style: none; margin: 0; padding: 0; counter-reset: st; }
+  .st {
+    position: relative;
+    display: grid;
+    grid-template-columns: 36px 64px minmax(0, 1fr) 40px;
+    align-items: center; gap: 0 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--ink);
+    counter-increment: st;
+    animation: slide .25s ease-out both;
+  }
+  .st::before {
+    content: counter(st, decimal-leading-zero);
+    font: 700 12px/1 var(--slab); letter-spacing: .04em;
+    justify-self: start; padding-left: 2px;
+  }
+  .st:nth-child(2) { animation-delay: .03s } .st:nth-child(3) { animation-delay: .06s }
+  .st:nth-child(4) { animation-delay: .09s } .st:nth-child(5) { animation-delay: .12s }
+  .st:nth-child(6) { animation-delay: .15s } .st:nth-child(7) { animation-delay: .18s }
+  .st:nth-child(8) { animation-delay: .21s } .st:nth-child(9) { animation-delay: .24s }
+  .st:nth-child(10) { animation-delay: .27s } .st:nth-child(11) { animation-delay: .3s }
+
+  .st-main { display: contents; }
+  .thumb { width: 64px; height: 64px; object-fit: cover; background: var(--ink); }
+  .st:nth-child(3n+1) .thumb { clip-path: polygon(0 4%, 96% 0, 100% 94%, 5% 100%); }
+  .st:nth-child(3n+2) .thumb { clip-path: polygon(3% 0, 100% 5%, 95% 100%, 0 96%); }
+  .st:nth-child(3n)   .thumb { clip-path: polygon(0 0, 100% 2%, 97% 97%, 2% 100%); }
+  .mark {
+    display: grid; place-items: center;
+    color: var(--paper);
+    font: 400 34px/0.8 var(--gothic); text-transform: uppercase; letter-spacing: .01em;
+    padding-top: 4px;
+  }
+  .mark.lux { background: var(--ink); color: var(--mustard); font-size: 30px; }
+  .mark.lounge { background: var(--blue); color: var(--ink); }
+  .mark.sw { background: var(--ink); }
+  .mark.sw i { font-style: normal; display: block; width: 16px; height: 16px; background: var(--vermilion); clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); margin: -6px auto 2px; }
+
+  .st-text { min-width: 0; text-align: left; }
+  .st-name {
+    display: block;
+    font: 400 28px/0.95 var(--gothic); text-transform: uppercase; letter-spacing: .01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .st-now { display: block; font: 400 14px/1.3 var(--sans); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
+  .st-meta {
+    display: block; margin-top: 4px;
+    font: 600 11px/1.2 var(--sans); font-variation-settings: "wdth" 75;
+    text-transform: uppercase; letter-spacing: .1em; opacity: .7;
+  }
+  .st-hit { position: absolute; inset: 0 40px 0 0; z-index: 1; }
+  .star { position: relative; z-index: 2; width: 40px; height: 40px; display: grid; place-items: center; }
+  .star svg { width: 20px; height: 20px; }
+  .star[aria-pressed="true"] path { fill: var(--ink); }
+  .st:hover .st-name { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+
+  /* the active row: a vermilion strip that overhangs into the mustard block */
+  .st.is-on {
+    background: var(--vermilion); color: var(--paper);
+    border-bottom-color: var(--vermilion);
+    margin-left: -64px; padding-left: 64px;
+    clip-path: polygon(0 4%, 100% 0, 100% 100%, 1% 96%);
+    z-index: 3;
+  }
+  .st.is-on .st-meta { opacity: .9; }
+  .st.is-on .star path { stroke: var(--paper); }
+
+  .more {
+    display: flex; align-items: center; gap: 14px;
+    margin: 18px 0 0 36px;
+    font: 700 13px/1 var(--slab); text-transform: uppercase; letter-spacing: .08em;
+  }
+  .more i {
+    font-style: normal; display: grid; place-items: center;
+    width: 30px; height: 30px; background: var(--ink); color: var(--paper);
+    font: 400 26px/1 var(--gothic);
+    clip-path: polygon(0 5%, 100% 0, 96% 100%, 4% 95%);
+  }
+  .more:hover span { text-decoration: underline; }
+  .foot { margin: 46px 0 0 36px; font: 400 12px/1.5 var(--sans); opacity: .7; max-width: 46ch; }
+
+  /* ---------- motion ---------- */
+  @keyframes slide { from { transform: translateX(-36px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes drop {
+    0% { transform: translateY(-18px) rotate(-4deg); opacity: 0; }
+    70% { transform: translateY(2px) rotate(1.5deg); opacity: 1; }
+    100% { transform: rotate(0); }
+  }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+  /* ---------- narrower desktop ---------- */
+  @media (max-width: 1180px) {
+    :root { --art: 30vw; }
+    .art-wrap { top: 10%; }
+    .transport { grid-template-columns: auto minmax(0, 1fr) auto; }
+    .vol { grid-column: 3; grid-row: 1; }
+    .quality { grid-column: 1 / -1; grid-row: 2; }
+  }
+
+  /* ---------- phone ---------- */
+  @media (max-width: 760px) {
+    .poster { grid-template-columns: minmax(0, 1fr); }
+    .block { position: relative; height: auto; padding: 18px 0 0 16px; }
+    .masthead { padding-right: 16px; gap: 14px; }
+    .wordmark { font-size: 36px; }
+    .tabs { margin-left: 0; width: 100%; gap: 18px; }
+    .now { padding: 18px 0 8px; }
+    .art-wrap { position: relative; right: auto; top: auto; width: 62%; margin: 4px 0 18px 8%; }
+    .now-head { max-width: none; }
+    .title { font-size: 31vw; margin-right: -6vw; }
+    .artist { font-size: 24px; }
+    .actions { padding-right: 16px; gap: 10px 14px; }
+    .transport {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      background: var(--ink); color: var(--paper);
+      margin: 0; border: 0;
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+      grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px;
+    }
+    .play { width: 64px; height: 48px; }
+    .play rect { fill: var(--paper); }
+    .on-air strong { font-size: 24px; }
+    .quality { display: none; }
+    .vol { grid-column: 3; }
+    .vol-label { display: none; }
+    .volume { height: 44px; }
+    .volume button { border-color: var(--paper); }
+    .volume button.on { background: var(--paper); }
+    .paper { padding: 26px 16px 120px; background: var(--paper); }
+    .paper-head, .alert, .more, .foot { margin-left: 0; padding-left: 0; }
+    .alert { padding-left: 16px; }
+    .st { grid-template-columns: 28px 56px minmax(0, 1fr) 40px; gap: 0 12px; }
+    .thumb { width: 56px; height: 56px; }
+    .st-name { font-size: 25px; }
+    .st.is-on { margin: 0 -16px; padding: 12px 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="poster">
+
+  <!-- ===================== mustard block: now playing ===================== -->
+  <section class="block" aria-label="Now playing">
+    <header class="masthead">
+      <span class="wordmark"><b>R</b>adio</span>
+      <nav class="tabs" role="tablist">
+        <button class="tab" role="tab" aria-selected="true">Stations</button>
+        <button class="tab" role="tab" aria-selected="false">Saved tracks <span class="n">12</span></button>
+        <button class="tab" role="tab" aria-selected="false">History</button>
+      </nav>
+    </header>
+
+    <div class="now">
+      <div class="art-wrap">
+        <img class="art" src="https://api.somafm.com/logos/512/secretagent512.png?v=1299188268" alt="Secret Agent artwork">
+      </div>
+      <div class="now-head">
+        <span class="chip" id="chip" data-state="on">● On air</span>
+        <span>Secret Agent — SomaFM</span>
+        <span>256 MP3</span>
+      </div>
+      <h1 class="title" aria-label="Minitoka"><span>Mini</span><span>toka</span></h1>
+      <p class="artist">Dj Food <small>on Secret Agent · 184 listening</small></p>
+      <div class="actions">
+        <button class="save" id="save" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter"/></svg>
+          <span>Save track</span>
+        </button>
+        <a href="https://www.youtube.com/results?search_query=Dj%20Food%20Minitoka" target="_blank" rel="noreferrer">YouTube</a>
+        <a href="https://music.youtube.com/search?q=Dj%20Food%20Minitoka" target="_blank" rel="noreferrer">YT Music</a>
+        <a href="https://open.spotify.com/search/Dj%20Food%20Minitoka" target="_blank" rel="noreferrer">Spotify</a>
+        <a href="https://www.discogs.com/search/?q=Dj%20Food%20Minitoka&type=all" target="_blank" rel="noreferrer">Discogs</a>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button class="play" id="play" aria-label="Pause">
+        <svg viewBox="0 0 84 64" aria-hidden="true">
+          <path id="play-shape" fill-rule="evenodd" fill="#1A1819" d=""/>
+        </svg>
+      </button>
+      <div class="on-air">
+        <strong id="bar-station">Secret Agent</strong>
+        <span id="bar-status">On air · 256 MP3</span>
+      </div>
+      <div class="quality" role="group" aria-label="Stream quality">
+        <button aria-pressed="true">Max</button>
+        <button aria-pressed="false">Medium</button>
+        <button aria-pressed="false">Low</button>
+      </div>
+      <div class="vol">
+        <span class="vol-label">Volume</span>
+        <div class="volume" id="volume" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="7" aria-valuenow="5"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== paper column: stations ===================== -->
+  <section class="paper" aria-label="Stations">
+    <div class="paper-head">
+      <h2>Stations</h2>
+      <span>11 on the dial</span>
+    </div>
+
+    <div class="alert" role="status">
+      <b>Signal lost</b>
+      <p>LuxuriaMusic dropped. Retrying in 4 s.</p>
+      <span class="meta">Pauses in 52 s if it stays silent <button>Retry now</button></span>
+    </div>
+
+    <ol class="stations">
+      <li class="st is-on">
+        <span class="st-main">
+          <img class="thumb" src="https://api.somafm.com/logos/512/secretagent512.png?v=1299188268" alt="">
+          <span class="st-text">
+            <span class="st-name">Secret Agent</span>
+            <span class="st-now">Dj Food — Minitoka</span>
+            <span class="st-meta">SomaFM · 256 MP3 · 184 listening</span>
+          </span>
+        </span>
+        <button class="st-hit" aria-label="Play Secret Agent"></button>
+        <button class="star" aria-pressed="true" aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </li>
+      <li class="st">
+        <span class="st-main">
+          <span class="thumb mark lux">Lux</span>
+          <span class="st-text">
+            <span class="st-name">LuxuriaMusic</span>
+            <span class="st-now">Richard “Groove” Holmes — Why Don’t You Do Right?</span>
+            <span class="st-meta">Exotica · lounge · 64 AAC+</span>
+          </span>
+        </span>
+        <button class="st-hit" aria-label="Play LuxuriaMusic"></button>
+        <button class="star" aria-pressed="true" aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </li>
+      <li class="st">
+        <span class="st-main">
+          <img class="thumb" src="https://api.somafm.com/logos/512/illstreet512.png?v=1747344746" alt="">
+          <span class="st-text">
+            <span class="st-name">Illinois Street Lounge</span>
+            <span class="st-now">The Ray Conniff Singers — Frenesi</span>
+            <span class="st-meta">SomaFM · 256 MP3 · 49 listening</span>
+          </span>
+        </span>
+        <button class="st-hit" aria-label="Play Illinois Street Lounge"></button>
+        <button class="star" aria-pressed="false" aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </li>
+      <li class="st">
+        <span class="st-main">
+          <img class="thumb" src="https://api.somafm.com/logos/512/tikitime512.jpg?v=1695348831" alt="">
+          <span class="st-text">
+            <span class="st-name">Tiki Time</span>
+            <span class="st-now">Arthur Lyman — Katsumi Love Theme</span>
+            <span class="st-meta">SomaFM · 256 MP3 · 15 listening</span>
+          </span>
+        </span>
+        <button class="st-hit" aria-label="Play Tiki Time"></button>
+        <button class="star" aria-pressed="false" aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </li>
+      <li class="st">
+        <span class="st-main">
+          <span class="thumb mark lounge">LR</span>
+          <span class="st-text">
+            <span class="st-name">Lounge Radio</span>
+            <span class="st-now">Gotan Project — Vuelvo al sur</span>
+            <span class="st-meta">Lounge · downtempo · 128 MP3</span>
+          </span>
+        </span>
+        <button class="st-hit" aria-label="Play Lounge Radio"></button>
+        <button class="star" aria-pressed="false" aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </li>
+      <li class="st">
+        <span class="st-main">
+          <img class="thumb" src="https://api.somafm.com/logos/512/bossa-512.jpg?v=1695354225" alt="">
+          <span class="st-text">
+            <span class="st-name">Bossa Beyond</span>
+            <span class="st-now">Eddy Harris, Lalo Schifrin — Samba Para Dos</span>
+            <span class="st-meta">SomaFM · 256 MP3 · 75 listening</span>
+          </span>
+        </span>
+        <button class="st-hit" aria-label="Play Bossa Beyond"></button>
+        <button class="star" aria-pressed="false" aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </li>
+      <li class="st">
+        <span class="st-main">
+          <img class="thumb" src="https://api.somafm.com/logos/512/groovesalad512.png?v=1780812671" alt="">
+          <span class="st-text">
+            <span class="st-name">Groove Salad</span>
+            <span class="st-now">Fila Brazillia — The Silver Scale</span>
+            <span class="st-meta">SomaFM · 256 MP3 · 1,491 listening</span>
+          </span>
+        </span>
+        <button class="st-hit" aria-label="Play Groove Salad"></button>
+        <button class="star" aria-pressed="false" aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </li>
+      <li class="st">
+        <span class="st-main">
+          <img class="thumb" src="https://api.somafm.com/logos/512/groovesalad2512.png?v=1779933336" alt="">
+          <span class="st-text">
+            <span class="st-name">Groove Salad 2</span>
+            <span class="st-now">Nacho Sotomayor — Memory Land (Reverse Edit)</span>
+            <span class="st-meta">SomaFM · 256 MP3 · 175 listening</span>
+          </span>
+        </span>
+        <button class="st-hit" aria-label="Play Groove Salad 2"></button>
+        <button class="star" aria-pressed="false" aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </li>
+      <li class="st">
+        <span class="st-main">
+          <img class="thumb" src="https://api.somafm.com/logos/512/gsclassic512.jpg?v=1747344773" alt="">
+          <span class="st-text">
+            <span class="st-name">Groove Salad Classic</span>
+            <span class="st-now">Nightmares On Wax — Argha Noah</span>
+            <span class="st-meta">SomaFM · 128 MP3 · 292 listening</span>
+          </span>
+        </span>
+        <button class="st-hit" aria-label="Play Groove Salad Classic"></button>
+        <button class="star" aria-pressed="false" aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </li>
+      <li class="st">
+        <span class="st-main">
+          <img class="thumb" src="https://api.somafm.com/logos/512/defcon512.png?v=1781243226" alt="">
+          <span class="st-text">
+            <span class="st-name">DEF CON Radio</span>
+            <span class="st-now">Asura — Le Dernier Voyage</span>
+            <span class="st-meta">SomaFM · 256 MP3 · 136 listening</span>
+          </span>
+        </span>
+        <button class="st-hit" aria-label="Play DEF CON Radio"></button>
+        <button class="star" aria-pressed="false" aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </li>
+      <li class="st">
+        <span class="st-main">
+          <span class="thumb mark sw"><span><i></i>SW</span></span>
+          <span class="st-text">
+            <span class="st-name">Sovietwave</span>
+            <span class="st-now">KRASOTIN, Полярность — Держись, моя любовь</span>
+            <span class="st-meta">Sovietwave · synth · 128 AAC</span>
+          </span>
+        </span>
+        <button class="st-hit" aria-label="Play Sovietwave"></button>
+        <button class="star" aria-pressed="false" aria-label="Favourite"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+      </li>
+    </ol>
+
+    <button class="more" aria-expanded="false"><i>+</i><span>47 more SomaFM stations</span></button>
+    <p class="foot">Streams from SomaFM, LuxuriaMusic, Lounge Radio and Sovietwave. Track names and covers are looked up live; nothing is downloaded.</p>
+  </section>
+</div>
+
+<script>
+  // Play/pause: a black rectangle with the glyph cut out of it (even-odd fill).
+  const R = "M0 0H84V64H0Z";
+  const TRI = "M34 18L58 32L34 46Z";
+  const BARS = "M30 18H38V46H30Z M46 18H54V46H46Z";
+  const shape = document.getElementById("play-shape");
+  const play = document.getElementById("play");
+  const status = document.getElementById("bar-status");
+  const chip = document.getElementById("chip");
+  let on = true;
+  function paint() {
+    shape.setAttribute("d", R + " " + (on ? BARS : TRI));
+    play.setAttribute("aria-label", on ? "Pause" : "Play");
+    status.textContent = on ? "On air · 256 MP3" : "Paused";
+    chip.textContent = on ? "● On air" : "Paused";
+  }
+  play.addEventListener("click", () => { on = !on; paint(); });
+  paint();
+  // On phones the transport sits on ink, so the rectangle turns paper.
+  const mq = matchMedia("(max-width: 760px)");
+  const tint = () => shape.setAttribute("fill", mq.matches ? "#F6F6F3" : "#1A1819");
+  mq.addEventListener("change", tint); tint();
+
+  // Volume: seven paper strips of increasing length.
+  const vol = document.getElementById("volume");
+  let level = 5;
+  for (let i = 1; i <= 7; i++) {
+    const b = document.createElement("button");
+    b.style.width = (10 + i * 6) + "px";
+    b.setAttribute("aria-label", "Volume " + i + " of 7");
+    b.addEventListener("click", () => { level = level === i ? i - 1 : i; drawVol(); });
+    vol.appendChild(b);
+  }
+  function drawVol() {
+    [...vol.children].forEach((b, i) => b.classList.toggle("on", i < level));
+    vol.setAttribute("aria-valuenow", level);
+  }
+  drawVol();
+
+  // Quality, stars, save.
+  document.querySelectorAll(".quality button").forEach((b, _, all) =>
+    b.addEventListener("click", () => all.forEach((x) => x.setAttribute("aria-pressed", x === b))));
+  document.querySelectorAll(".star, #save").forEach((b) =>
+    b.addEventListener("click", () => {
+      const p = b.getAttribute("aria-pressed") !== "true";
+      b.setAttribute("aria-pressed", p);
+      if (b.id === "save") b.querySelector("span").textContent = p ? "Saved" : "Save track";
+    }));
+</script>
+</body>
+</html>
