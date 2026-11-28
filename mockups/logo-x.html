@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Station X marks</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=League+Gothic&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #f1eadb; --ink: #1a1819; --soft: #5d5650; --rule: #d9cfbc; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.45 Archivo, system-ui, sans-serif; }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 24px 64px; }
+  h1 { font: 400 56px/1 "League Gothic", sans-serif; letter-spacing: 0.01em; margin: 0 0 8px; text-transform: uppercase; }
+  .lede { max-width: 62ch; color: var(--soft); margin: 0 0 28px; }
+  .bar { display: flex; gap: 10px; align-items: center; margin-bottom: 20px; font-size: 13px; }
+  .bar button { font: inherit; border: 1.5px solid var(--ink); background: none; padding: 5px 12px; cursor: pointer; }
+  .bar button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  section { display: grid; grid-template-columns: 250px 1fr; gap: 28px; padding: 26px 0; border-top: 1.5px solid var(--rule); }
+  h2 { font: 400 34px/1 "League Gothic", sans-serif; text-transform: uppercase; margin: 0 0 8px; }
+  h2 span { color: var(--soft); margin-right: 8px; }
+  .what { color: var(--soft); font-size: 14px; margin: 0; }
+  .views { display: flex; flex-wrap: wrap; gap: 22px; align-items: flex-end; }
+  figure { margin: 0; display: grid; gap: 6px; justify-items: start; }
+  figcaption { font-size: 12px; color: var(--soft); }
+  .big svg { width: 132px; height: 132px; display: block; }
+  .sizes { display: flex; gap: 10px; align-items: flex-end; }
+  .sizes svg { display: block; }
+  .ways { display: flex; gap: 8px; }
+  .ways svg { width: 44px; height: 44px; display: block; }
+  .tab { display: flex; align-items: center; gap: 7px; width: 168px; padding: 7px 10px; border-radius: 8px 8px 0 0; font: 12px system-ui, sans-serif; }
+  .tab.light { background: #fff; color: #222; box-shadow: 0 0 0 1px #ddd; }
+  .tab.dark { background: #35363a; color: #e8e8e8; }
+  .tab svg { width: 16px; height: 16px; flex: none; }
+  .tabs { display: grid; gap: 6px; }
+  @media (max-width: 760px) { section { grid-template-columns: 1fr; gap: 14px; } h1 { font-size: 44px; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Station X: five new marks</h1>
+  <p class="lede">Each mark has a quiet state (paused: dark tile) and an on-air state that moves.
+    Here the motion runs at 104 bpm; in the app it could step on the detected beats instead of a timer.
+    Colourways show the same mark taking each station's colours.</p>
+  <div class="bar">Motion:
+    <button type="button" id="run" aria-pressed="true">Playing</button>
+    <button type="button" id="hold" aria-pressed="false">Hold</button>
+  </div>
+  <div id="list"></div>
+</main>
+<script>
+const TILE = "M2 4L61 1L63 61L3 63Z";
+const f = (n) => Math.round(n * 10) / 10;
+const path = (pts) => "M" + pts.map((p) => f(p[0]) + " " + f(p[1])).join("L") + "Z";
+const P = (d, fill) => `<path d="${d}" fill="${fill}"/>`;
+
+// a strip of paper from a to b, wa wide at a and wb wide at b; skew cuts the ends at a slant
+function strip(a, b, wa, wb, skewA = 0, skewB = 0) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy);
+  const ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+  return path([
+    [a[0] + nx * wa / 2 + ux * skewA, a[1] + ny * wa / 2 + uy * skewA],
+    [b[0] + nx * wb / 2 + ux * skewB, b[1] + ny * wb / 2 + uy * skewB],
+    [b[0] - nx * wb / 2 - ux * skewB, b[1] - ny * wb / 2 - uy * skewB],
+    [a[0] - nx * wa / 2 - ux * skewA, a[1] - ny * wa / 2 - uy * skewA],
+  ]);
+}
+const rnd = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+const MARKS = [
+  {
+    key: "dance", name: "Dancing X", every: 2, frames: 4,
+    what: "Two hand-cut strips, one thick, one thin. On air the X dances like a stop-motion paper puppet: leans left, dips, leans right, dips.",
+    draw(c, on, k) {
+      const pose = on ? [[-5, 0], [0, 3], [5, 0], [0, 3]][k % 4] : [0, 0];
+      const m = (p) => { const t = (62 - p[1]) / 56; return [p[0] + pose[0] * t, p[1] + pose[1] * t]; };
+      const back = strip(m([13, 9]), m([52, 57]), 13, 16, 1.5, -2);
+      const front = strip(m([50, 7]), m([12, 56]), 8, 10, -1.5, 2.5);
+      return P(TILE, on ? c.bg : c.ink) + P(back, on ? c.ink : c.bg) + P(front, on ? c.hot : c.bg);
+    },
+  },
+  {
+    key: "waves", name: "Wave X", every: 2, frames: 3,
+    what: "The X drawn as two radio arcs back to back. On air, waves leave it towards both edges.",
+    draw(c, on, k) {
+      const arc = (r, w, col) => {
+        const out = [];
+        for (const side of [-1, 1]) {
+          const cx = side < 0 ? 6.4 : 57.6;
+          const span = 1.36;
+          const x1 = cx - side * r * Math.cos(span), y1 = 32 - r * Math.sin(span);
+          const x2 = x1, y2 = 32 + r * Math.sin(span);
+          out.push(`<path d="M${f(x1)} ${f(y1)}A${r} ${r} 0 0 ${side < 0 ? 1 : 0} ${f(x2)} ${f(y2)}" fill="none" stroke="${col}" stroke-width="${w}"/>`);
+        }
+        return out.join("");
+      };
+      let s = P(TILE, on ? c.bg : c.ink) + arc(26.6, 9, on ? c.ink : c.bg);
+      if (on && k % 3 === 1) s += arc(17, 5, c.hot);
+      if (on && k % 3 === 2) s += arc(8.5, 5, c.hot);
+      return s;
+    },
+  },
+  {
+    key: "cutout", name: "Cut-out X", every: 2, frames: 4,
+    what: "Four paper wedges; the X is the gap between them. On air one wedge lights up and the light runs round, like a marquee.",
+    draw(c, on, k) {
+      const C = [[2, 4], [61, 1], [63, 61], [3, 63]];
+      const ctr = [32.2, 32.3];
+      const g = on ? 7 : 4;
+      const e = g / Math.SQRT2;
+      let s = P(TILE, on ? c.ink : c.bg);
+      for (let i = 0; i < 4; i++) {
+        const A = C[i], B = C[(i + 1) % 4];
+        const ex = B[0] - A[0], ey = B[1] - A[1], L = Math.hypot(ex, ey);
+        const mx = (A[0] + B[0]) / 2 - ctr[0], my = (A[1] + B[1]) / 2 - ctr[1], M = Math.hypot(mx, my);
+        const wedge = path([
+          [A[0] + ex / L * e, A[1] + ey / L * e],
+          [B[0] - ex / L * e, B[1] - ey / L * e],
+          [ctr[0] + mx / M * e, ctr[1] + my / M * e],
+        ]);
+        s += P(wedge, on ? (i === k % 4 ? c.hot : c.bg) : c.ink);
+      }
+      return s;
+    },
+  },
+  {
+    key: "meter", name: "Meter X", every: 1, frames: 8,
+    what: "An X built from level-meter bars. On air the bars jump like a spectrum display while the X keeps its shape.",
+    draw(c, on, k) {
+      let a = "", b = "";
+      for (let i = 0; i < 7; i++) {
+        const y = 4 + i * 8.4, h = 6.2;
+        const xl = 12 + i * 6.67, xr = 52 - i * 6.67;
+        const w1 = on ? 6 * (0.45 + 0.9 * rnd(k * 13 + i)) : 6.5;
+        const w2 = on ? 6 * (0.45 + 0.9 * rnd(k * 17 + i + 50)) : 6.5;
+        b += P(path([[xr - w2, y], [xr + w2, y], [xr + w2, y + h], [xr - w2, y + h]]), on ? c.hot : c.bg);
+        a += P(path([[xl - w1, y], [xl + w1, y], [xl + w1, y + h], [xl - w1, y + h]]), on ? c.ink : c.bg);
+      }
+      return P(TILE, on ? c.bg : c.ink) + b + a;
+    },
+  },
+  {
+    key: "needle", name: "Needle X", every: 1, frames: 6,
+    what: "One stroke of the X is a meter needle. Paused it rests in place; on air it swings with the music.",
+    draw(c, on, k) {
+      const thick = strip([12, 8], [52, 57], 15, 15, 2, -2);
+      const rest = Math.atan2(-48, 40);
+      const th = rest + (on ? [-9, 4, -3, 10, 1, -6][k % 6] : 0) * Math.PI / 180;
+      const L = 31;
+      const top = [32 + L * Math.cos(th), 32.5 + L * Math.sin(th)];
+      const bot = [32 - L * Math.cos(th), 32.5 - L * Math.sin(th)];
+      const needle = strip(bot, top, 8, 2.5);
+      return P(TILE, on ? c.bg : c.ink) + P(thick, on ? c.ink : c.bg) + P(needle, on ? c.hot : c.bg);
+    },
+  },
+];
+
+const HOME = { bg: "#eda706", ink: "#1a1819", hot: "#dd4224" };
+const WAYS = [
+  HOME,
+  { bg: "#3d0d11", ink: "#f3e3cf", hot: "#f39c1e" },
+  { bg: "#15191d", ink: "#f1eadb", hot: "#3ccf6e" },
+  { bg: "#efe2bc", ink: "#1a1819", hot: "#c8105c" },
+  { bg: "#ee4f30", ink: "#2b100d", hot: "#1f5c4a" },
+  { bg: "#2a1747", ink: "#f6e7f0", hot: "#ff4f7b" },
+];
+const svg = (inner, size) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"${size ? ` width="${size}" height="${size}"` : ""}>${inner}</svg>`;
+
+const list = document.getElementById("list");
+list.innerHTML = MARKS.map((m, i) => `
+  <section>
+    <div><h2><span>${i + 1}</span>${m.name}</h2><p class="what">${m.what}</p></div>
+    <div class="views">
+      <figure class="big"><div data-k="${m.key}" data-on="0"></div><figcaption>Paused</figcaption></figure>
+      <figure class="big"><div data-k="${m.key}" data-on="1"></div><figcaption>On air</figcaption></figure>
+      <figure><div class="sizes">
+        <div data-k="${m.key}" data-on="1" data-size="16"></div>
+        <div data-k="${m.key}" data-on="1" data-size="32"></div>
+        <div data-k="${m.key}" data-on="0" data-size="16"></div>
+        <div data-k="${m.key}" data-on="0" data-size="32"></div>
+      </div><figcaption>16 and 32 px</figcaption></figure>
+      <figure><div class="tabs">
+        <div class="tab light"><span data-k="${m.key}" data-on="1"></span>Station X</div>
+        <div class="tab dark"><span data-k="${m.key}" data-on="1" data-way="1"></span>Secret Agent · Stat…</div>
+      </div><figcaption>In a tab</figcaption></figure>
+      <figure><div class="ways">${WAYS.map((_, w) => `<div data-k="${m.key}" data-on="1" data-way="${w}"></div>`).join("")}</div>
+        <figcaption>Station colourways, on air</figcaption></figure>
+    </div>
+  </section>`).join("");
+
+const byKey = Object.fromEntries(MARKS.map((m) => [m.key, m]));
+let tick = 0, running = true;
+function paint() {
+  for (const el of document.querySelectorAll("[data-k]")) {
+    const m = byKey[el.dataset.k];
+    const on = el.dataset.on === "1";
+    const c = WAYS[+(el.dataset.way || 0)];
+    const k = Math.floor(tick / m.every) % m.frames;
+    el.innerHTML = svg(m.draw(c, on, k), el.dataset.size);
+  }
+}
+paint();
+setInterval(() => { if (running) { tick++; paint(); } }, 60000 / 104 / 2);
+const run = document.getElementById("run"), hold = document.getElementById("hold");
+run.onclick = () => { running = true; run.setAttribute("aria-pressed", "true"); hold.setAttribute("aria-pressed", "false"); };
+hold.onclick = () => { running = false; run.setAttribute("aria-pressed", "false"); hold.setAttribute("aria-pressed", "true"); };
+</script>
+</body>
+</html>

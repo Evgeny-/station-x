@@ -93,6 +93,22 @@ All have HTTPS streams and CORS-open now-playing:
 - Big shapes no longer follow raw bands. They follow a slow energy level (~0.5 s), a spring kicked on
   every beat, and speeds with inertia; beats are found by bass spectral flux (analyser smoothing 0.5).
 - Large screens: the poster is capped at 1640 x 1040 px and centred; the backdrop still fills the screen.
-- Logo: two crossed paper strips, "X marks the spot". `src/favicon.ts` redraws the favicon in the
-  station's colours; while playing, a beacon blinks where the strips cross; paused, the tile goes to ink.
-  States sheet: mockups/logo.html.
+- Logo (replaced the same day, see below): two crossed paper strips with a blinking beacon.
+
+## Beat clock, Dancing X, laut.fm intro (28 Nov 2026)
+
+- Beats are no longer every loud bass note (that felt random on jazz). `src/features.ts` keeps a 6.4 s
+  onset envelope (bass and mids), finds the tempo by autocorrelation (58-200 bpm, a gentle preference
+  for 80-160) and the phase by a comb, then fires beats on that grid. A running tempo is sticky: another
+  must win three estimates in a row; half or double tempo counts as the same beat. With no steady beat
+  only strong accents fire. Dev hook: `__motion()` shows bpm and steadiness.
+- Reactions that worked: small or local things on the beat (Tiki's torch glow and rustling leaflets,
+  Secret Agent's lamp and dust), whole-field changes only slow. Whole-field flashes on every beat
+  were "irritating"; loudness-contour swells felt "random".
+- Logo: the Dancing X (picked from mockups/logo-x.html). Two hand-cut strips; paused, an ink tile with
+  the X in the station colour; on air the X dances in four stop-motion poses, one per 577 ms (a timer,
+  since background tabs get no animation frames).
+- laut.fm opens a listener's first connection with a ~9 s clip (an ID3-tagged file titled "lautfm") and
+  skips it on connections within the next few minutes, per IP and browser. `engine.ts` makes a silent
+  fetch first and reads through the clip, then connects the player (not on iOS, where play() must
+  follow the click directly). Adds up to ~3 s to the first start of a laut.fm station.

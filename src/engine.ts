@@ -145,6 +145,38 @@ async function resolve(s: StreamOption): Promise<string[]> {
   return [s.url];
 }
 
+/**
+ * laut.fm opens the first connection from a listener with a short clip (an ID3-tagged file titled
+ * "lautfm", about 9 s) and leaves it out of connections that follow within a few minutes; that is why
+ * pausing and resuming skips it. So before the player connects, a silent request takes the clip:
+ * if the stream opens with an ID3 tag, it reads on through the clip and the first burst, then lets go.
+ * Without a tag it lets go at once. Either way the player connects next.
+ */
+async function takeIntro(url: string): Promise<void> {
+  const ctl = new AbortController();
+  const timer = window.setTimeout(() => ctl.abort(), 4000);
+  try {
+    const res = await fetch(url, { signal: ctl.signal, cache: "no-store" });
+    const reader = res.body?.getReader();
+    if (!reader) return;
+    const { value } = await reader.read();
+    if (!value || value[0] !== 0x49 || value[1] !== 0x44 || value[2] !== 0x33) return; // "ID3"
+    let got = value.length;
+    const until = performance.now() + 2500;
+    while (got < 400_000 && performance.now() < until) {
+      const r = await reader.read();
+      if (r.done) break;
+      got += r.value.length;
+    }
+  } catch {
+    /* the player connects anyway */
+  } finally {
+    window.clearTimeout(timer);
+    ctl.abort();
+  }
+}
+const hasIntro = (url: string) => /\.stream\.laut\.fm\//.test(url);
+
 async function connect() {
   const st = station.value;
   if (!st || !active) return;
@@ -167,6 +199,11 @@ async function connect() {
   const base = mirrors[Math.floor(attempt / 2) % mirrors.length];
   const url = attempt === 0 ? base : `${base}${base.includes("?") ? "&" : "?"}r=${Date.now()}`;
   status.value = outageStart ? "reconnecting" : "connecting";
+  // (not on iOS, which only lets a click start sound if play() follows it without waiting)
+  if (attempt === 0 && !isIOS && hasIntro(base)) {
+    await takeIntro(base);
+    if (!active || station.value !== st) return;
+  }
   connectStarted = Date.now();
   lastClock = 0;
   expectedSrc = url;

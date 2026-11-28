@@ -162,19 +162,23 @@ vec3 zigzag(vec2 p, Pal c, float s) {
   return mix(c.bg, tone, fill((abs(fract(f) - 0.5) - 0.22) * S) * mask);
 }
 
-// The Vertigo spiral, always turning: the music sets its speed (uSpin), the mids fatten the arms.
+// The Vertigo spiral, always turning: the music sets its speed (uSpin); on the beat it zooms out a
+// touch and its centre catches the accent.
 vec3 vertigo(vec2 p, Pal c, float s) {
   vec2 d = p - vec2(R.x * (0.68 + 0.1 * s), R.y * 0.4);
   float r = max(length(d), 1.0);
   float a = atan(d.y, d.x);
   float arms = 3.0;
   float twist = 2.2 + 0.6 * s;
-  float f = arms * a / 6.2832 + twist * log(r) - uSpin;
+  // on the beat the spiral pushes outward a little and settles back: a small dolly zoom
+  float f = arms * a / 6.2832 + twist * log(r) - uSpin - 0.16 * PULSE;
   float g = length(vec2(arms / (6.2832 * r), twist / r));
   float fade = smoothstep(10.0, 60.0, r) * (1.0 - smoothstep(R.y * 0.6, R.y * 1.15, r));
   float half_ = 0.22 + 0.07 * ENERGY;
-  vec3 col = mix(c.bg, c.t1, fill((abs(fract(f) - 0.5) - half_) / g) * fade);
-  return mix(col, c.t3, fill(r - 7.0 - 5.0 * BOUNCE));
+  // the arms near the centre catch the accent on the beat
+  vec3 arm = mix(c.t1, c.t3, PULSE * (1.0 - smoothstep(0.0, R.y * 0.3, r)));
+  vec3 col = mix(c.bg, arm, fill((abs(fract(f) - 0.5) - half_) / g) * fade);
+  return mix(col, c.t3, fill(r - 7.0 - 4.0 * BOUNCE - 6.0 * PULSE));
 }
 
 float vnoise(vec2 p) {
@@ -200,9 +204,8 @@ float fbm(vec2 p) {
 
 // Secret Agent: a dark room at night. Smoke hangs in the air and curls slowly upward; light falls
 // through venetian blinds as long rays that drift like the lamps of passing cars, and specks of
-// dust glint in them. Big areas never flash: the light brightens as the music builds and dims when it
-// drops back, the smoke thickens with the bass and surges on each beat (it speeds up, never jumps);
-// only the small dust specks glint on the beat.
+// dust glint in them. On the beat the lamp outside flares into the corner, the rays pulse gently and
+// the dust glints; the smoke thickens with the bass and surges on each beat (speeds up, never jumps).
 vec3 noir(vec2 p, Pal c, float s) {
   float t = uTime;
   vec2 q = p / R.y * 2.4;
@@ -222,8 +225,11 @@ vec3 noir(vec2 p, Pal c, float s) {
   float band = smoothstep(R.y * 0.34, R.y * 0.26, abs(across + R.y * 0.05));
   float reach = smoothstep(-20.0, 60.0, along) * (1.0 - smoothstep(R.y * 0.6, R.y * 1.5, along));
   float beam = slat * band * reach;
-  // the light brightens as the music builds and dims when it drops back
-  col = mix(col, vec3(0.98, 0.66, 0.26), 0.2 * beam * (0.25 + 0.75 * smoke) * (0.5 + 1.1 * SWELL));
+  // the light pulses gently on the beat and rises a little as the music builds
+  col = mix(col, vec3(0.98, 0.66, 0.26), 0.2 * beam * (0.25 + 0.75 * smoke) * (0.65 + 0.3 * SWELL + 0.8 * PULSE));
+  // the lamp outside the window glows into the room along the rays and flares on the beat
+  float lamp = exp(-length(p - vec2(R.x * 0.86, R.y * 0.16)) / (R.y * 0.42));
+  col = mix(col, vec3(1.0, 0.7, 0.3), lamp * (0.08 + 0.24 * PULSE));
   // dust drifting up through the light
   vec2 g = (p + vec2(0.0, t * 6.0)) / 26.0;
   vec2 gi = floor(g);
@@ -552,7 +558,7 @@ function mount(canvas: HTMLCanvasElement): () => void {
     sway = (sway + dt * (playing ? 0.5 + 1.1 * energy : 0.25)) % SWAY_WRAP;
   };
   if (import.meta.env.DEV)
-    (window as unknown as { __motion: () => object }).__motion = () => ({ energy, pulse, swell, bass, flow, age, bounce, sway, spin, beats: features.beats, low: features.low, mid: features.mid, high: features.high });
+    (window as unknown as { __motion: () => object }).__motion = () => ({ energy, pulse, swell, bass, flow, age, bounce, sway, spin, beats: features.beats, bpm: features.period ? 60 / features.period : 0, steadiness: features.steadiness, low: features.low, mid: features.mid, high: features.high });
   const moving = () =>
     Math.abs(spinVel) > 0.002 || energy > 0.002 || body + bass > 0.004 || Math.abs(bounce) + Math.abs(bounceVel) > 0.002;
 
