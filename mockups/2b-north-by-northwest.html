@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Listening Post · 2b North by Northwest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=League+Gothic&family=Oswald:wght@400&display=swap" rel="stylesheet">
+<style>
+  /* North by Northwest titles: green field, navy facade grid, white credits. Red only for the alarm. */
+  :root {
+    --mustard: #4A9E47;      /* the field */
+    --vermilion: #1F2E6E;    /* navy: the station on air */
+    --alert: #D7402A;
+    --paper: #F4F5F0;
+    --ink: #121521;
+    --ink-soft: rgba(18, 21, 33, .62);
+    --rule: rgba(18, 21, 33, .14);
+    /* Oswald only fills in Cyrillic, which League Gothic lacks. */
+    --gothic: "League Gothic", "Oswald", "Impact", sans-serif;
+    --sans: "Archivo", system-ui, sans-serif;
+    --art: min(28vw, 40vh);
+    --pad: 40px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--paper); color: var(--ink);
+    font: 400 15px/1.45 var(--sans);
+    font-variant-numeric: tabular-nums;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+  ::selection { background: var(--ink); color: var(--mustard); }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  a { color: inherit; }
+  img { display: block; }
+  [hidden] { display: none !important; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  /* Credit-style label: small expanded capitals, as in the Charade and NxNW credits. */
+  .label {
+    font: 600 11px/1.2 var(--sans);
+    font-variation-settings: "wdth" 125;
+    text-transform: uppercase; letter-spacing: .16em;
+  }
+
+  /* ================= layout ================= */
+  .poster { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); min-height: 100vh; }
+
+  /* ================= the mustard block ================= */
+  .block {
+    position: sticky; top: 0; height: 100vh;
+    background: var(--mustard);
+    overflow: hidden;
+    display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+    padding: 26px 0 0 var(--pad);
+  }
+  /* The grid lives behind the cover and title only; masthead, small credits and controls sit on clean green. */
+  .facade {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 7%, #000 16%, #000 50%, transparent 64%);
+            mask-image: linear-gradient(to bottom, transparent 0, transparent 7%, #000 16%, #000 50%, transparent 64%);
+  }
+  .facade line { stroke: var(--vermilion); stroke-width: 1.6; opacity: .75; }
+  .masthead, .now, .transport { position: relative; z-index: 1; }
+  .masthead { display: flex; align-items: center; gap: 28px; padding-right: var(--pad); }
+  .wordmark { display: inline-flex; align-items: center; gap: 12px; text-decoration: none; }
+  .wordmark svg { width: 38px; height: 30px; flex: none; }
+  .wordmark span { font: 400 34px/0.8 var(--gothic); text-transform: uppercase; letter-spacing: .035em; padding-top: 3px; }
+  .tabs { display: flex; gap: 26px; margin-left: auto; }
+  .tab { padding: 8px 0 6px; border-bottom: 3px solid transparent; }
+  .tab[aria-selected="true"] { border-color: var(--ink); }
+  .tab .n { opacity: .6; margin-left: 4px; }
+
+  /* Cover on top, credits below: the cover shrinks when a long title needs the room, never overlaps it. */
+  .now { position: relative; display: flex; flex-direction: column; justify-content: flex-end; padding: 22px 0 6px; min-height: 0; }
+  .now > * { flex: none; }
+
+  /* cover: cut paper on a black backing sheet */
+  /* Sized by fitNow(): as large as the room left above the credits allows. */
+  .art-wrap {
+    position: relative; align-self: flex-end; flex: none;
+    width: var(--art); height: var(--art);
+    margin: 0 calc(var(--pad) + 2%) 30px 0;
+  }
+  /* An arched doorway, after the Our Man Flint titles; the navy sheet behind is the door's shadow. */
+  .art-wrap::before {
+    content: ""; position: absolute; inset: 0;
+    background: var(--vermilion);
+    border-radius: 50% 50% 0 0 / 38% 38% 0 0;
+    transform: translate(-7%, 5%);
+  }
+  .art {
+    position: relative; width: 100%; height: 100%; object-fit: cover;
+    border-radius: 50% 50% 0 0 / 38% 38% 0 0;
+    transition: opacity .2s;
+  }
+  /* A station logo (no track cover) is printed in the block's two inks; a real cover keeps its colour. */
+  .art.is-logo { filter: url(#duo-ink-vermilion); }
+  .art-mark { display: grid; place-items: center; background: var(--ink); color: var(--paper); overflow: hidden; }
+  .art-mark[hidden] { display: none; }
+  .art-mark b { font: 400 calc(var(--side, 300px) * .46)/0.8 var(--gothic); text-transform: uppercase; letter-spacing: .01em; padding-top: .08em; font-weight: 400; }
+  .art-mark i { position: absolute; background: var(--mustard); width: 22%; height: 22%; }
+  .art-mark.m-circle i { border-radius: 50%; right: 12%; top: 12%; }
+  .art-mark.m-tri i { right: 10%; bottom: 10%; clip-path: polygon(0 100%, 100% 100%, 100% 0); }
+  .art-mark.m-star i { left: 11%; top: 11%; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+
+  .credits { position: relative; z-index: 2; padding-right: var(--pad); }
+  .state-row { display: flex; align-items: center; gap: 12px 16px; flex-wrap: wrap; margin-bottom: 14px; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--ink); color: var(--mustard);
+    padding: 7px 11px 6px 10px;
+    clip-path: polygon(0 0, 100% 6%, 98% 100%, 2% 92%);
+  }
+  .chip i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; animation: blink 1.2s steps(2, jump-none) infinite; }
+
+  .presents { margin: 0 0 6px; }
+  .title {
+    color: var(--paper);
+    margin: 0 0 0 -4px;
+    font: 400 200px/0.82 var(--gothic);
+    text-transform: uppercase; letter-spacing: .005em;
+    min-height: .82em;
+  }
+  .title .line { display: block; width: max-content; max-width: 100%; position: relative; white-space: nowrap; }
+  .subtitle { margin: 10px 0 0; width: max-content; max-width: 100%; }
+  .subtitle:empty { display: none; }
+  .byline { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; margin: 14px 0 0; }
+  .artist {
+    position: relative;
+    font: 800 32px/1 var(--sans); font-variation-settings: "wdth" 62;
+    text-transform: uppercase; letter-spacing: .01em;
+  }
+  .album { font: 400 14px/1.3 var(--sans); opacity: .8; }
+
+  /* Redaction: a strip of black paper covers text while it is unknown, then is pulled away. */
+  .redact { position: relative; }
+  .redact::after {
+    content: ""; position: absolute; left: -.06em; right: -.06em; top: .1em; bottom: .08em;
+    background: var(--ink);
+    transform: scaleX(0); transform-origin: right center;
+    transition: transform .34s cubic-bezier(.75, 0, .25, 1);
+  }
+  .is-loading .redact::after { transform: scaleX(1); transform-origin: left center; }
+  .title .line:nth-child(2)::after { transition-delay: .05s; }
+  .title .line:nth-child(3)::after { transition-delay: .1s; }
+  .artist.redact::after { transition-delay: .12s; }
+
+  /* Signal: three interlacing sine waves after Binder's Charade titles. */
+  .signal { position: relative; height: 74px; margin: 18px 0 0 calc(var(--pad) * -1); overflow: hidden; }
+  .signal svg { position: absolute; left: 0; top: 0; width: 2400px; height: 74px; }
+  .signal .amp { transform-box: view-box; transform-origin: 0 37px; transition: transform .5s cubic-bezier(.3, .7, .2, 1); }
+  .signal path { fill: none; stroke-linecap: butt; vector-effect: non-scaling-stroke; animation: drift var(--t) linear infinite; }
+  @keyframes drift { to { transform: translateX(calc(var(--L) * -1px)); } }
+  body[data-state="paused"] .signal .amp,
+  body[data-state="idle"] .signal .amp { transform: scaleY(.04); }
+  body[data-state="paused"] .signal path { animation-play-state: paused; }
+  body[data-state="lost"] .signal path { stroke-dasharray: 3 19; animation-timing-function: steps(10); }
+  body[data-state="lost"] .signal .amp { transform: scaleY(.55); }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; margin-top: 16px; padding-right: var(--pad); }
+  .save {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: var(--ink); color: var(--paper);
+    padding: 11px 16px 10px 12px;
+    clip-path: polygon(0 0, 100% 5%, 97% 100%, 2% 94%);
+  }
+  .save svg { width: 17px; height: 17px; }
+  .save[aria-pressed="true"] svg path { fill: var(--mustard); stroke: var(--mustard); }
+  .out { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; padding: 4px 0 3px; border-bottom: 2px solid var(--ink); }
+  .out svg { width: 10px; height: 10px; transition: transform .15s; }
+  .out:hover svg { transform: translate(2px, -2px); }
+
+  /* lost-signal strip */
+  .alert {
+    display: none;
+    margin: 0 var(--pad) 14px 0;
+    background: var(--alert); color: var(--paper);
+    padding: 12px 16px 11px;
+    clip-path: polygon(0 0, 100% 4%, 99% 100%, 1% 92%);
+    grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; align-items: center;
+  }
+  body[data-state="lost"] .alert { display: grid; }
+  .alert b { font: 400 26px/0.9 var(--gothic); text-transform: uppercase; letter-spacing: .02em; }
+  .alert p { margin: 2px 0 0; font-size: 14px; }
+  .alert button { background: var(--paper); color: var(--ink); padding: 9px 12px 8px; clip-path: polygon(0 4%, 100% 0, 97% 100%, 3% 96%); }
+
+  /* ================= transport ================= */
+  .transport {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 30px;
+    padding: 16px var(--pad) 22px 0; margin-top: 14px;
+    border-top: 2px solid var(--ink);
+  }
+  .play { width: 84px; height: 62px; transition: transform .08s; }
+  .play:active { transform: translateY(1px) rotate(-1deg); }
+  .play svg { width: 100%; height: 100%; display: block; }
+  .play path { fill: var(--ink); }
+  .on-air { min-width: 0; }
+  .on-air strong { display: block; font: 400 30px/1 var(--gothic); text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .on-air .label { display: block; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .quality { display: flex; gap: 2px; }
+  .quality button { display: grid; gap: 3px; padding: 8px 10px 7px; text-align: left; }
+  .quality button small { font: 500 11px/1 var(--sans); letter-spacing: .02em; opacity: .7; text-transform: none; }
+  .quality button[aria-pressed="true"] { background: var(--ink); color: var(--mustard); clip-path: polygon(0 3%, 100% 0, 98% 100%, 2% 97%); }
+  .quality button[aria-pressed="true"] small { opacity: .85; }
+  .vol { display: flex; align-items: flex-end; gap: 10px; }
+  .volume { display: flex; flex-direction: column-reverse; gap: 3px; height: 56px; justify-content: flex-start; }
+  .volume button { height: 5px; border: 1.5px solid var(--ink); }
+  .volume button.on { background: var(--ink); }
+  .vol .label { writing-mode: vertical-rl; transform: rotate(180deg); }
+
+  /* ================= the paper column ================= */
+  .paper { position: relative; padding: 26px var(--pad) 80px 0; }
+  .paper-head { display: flex; justify-content: space-between; align-items: end; padding: 0 0 12px 40px; border-bottom: 2px solid var(--ink); }
+  .paper-head h2 { margin: 0; font: 400 46px/0.8 var(--gothic); text-transform: uppercase; letter-spacing: .01em; }
+  .panel[hidden] { display: none; }
+
+  .list { list-style: none; margin: 0; padding: 0; }
+  .st {
+    position: relative;
+    display: grid; grid-template-columns: 40px 60px minmax(0, 1fr) 40px; align-items: center; gap: 0 14px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--ink);
+  }
+  .num { font: 600 11px/1 var(--sans); font-variation-settings: "wdth" 125; letter-spacing: .06em; padding-left: 2px; }
+  .thumb { width: 60px; height: 60px; object-fit: cover; background: var(--ink); filter: url(#duo-ink-mustard); }
+  .st:nth-child(3n+1) .thumb { clip-path: polygon(0 4%, 96% 0, 100% 94%, 5% 100%); }
+  .st:nth-child(3n+2) .thumb { clip-path: polygon(3% 0, 100% 5%, 95% 100%, 0 96%); }
+  .st:nth-child(3n) .thumb { clip-path: polygon(0 0, 100% 2%, 97% 97%, 2% 100%); }
+  .mark { display: grid; place-items: center; position: relative; filter: none; background: var(--ink); color: var(--paper); font: 400 30px/0.8 var(--gothic); text-transform: uppercase; padding-top: 3px; overflow: hidden; }
+  .mark i { position: absolute; background: var(--mustard); }
+  .mark.m-circle i { width: 16px; height: 16px; border-radius: 50%; right: 6px; top: 6px; }
+  .mark.m-tri i { width: 18px; height: 16px; right: 5px; bottom: 5px; clip-path: polygon(0 100%, 100% 100%, 100% 0); }
+  .mark.m-star i { width: 15px; height: 15px; left: 6px; top: 6px; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); }
+  .st-text { min-width: 0; }
+  .st-name { display: flex; align-items: center; gap: 8px; font: 400 27px/0.95 var(--gothic); text-transform: uppercase; letter-spacing: .01em; }
+  .st-name span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st-name svg { width: 16px; height: 16px; flex: none; opacity: 0; transform: translateX(-6px); transition: opacity .15s, transform .15s; }
+  .st:hover .st-name svg, .st-hit:focus-visible ~ .st-text .st-name svg { opacity: 1; transform: none; }
+  .st-now { display: block; margin-top: 3px; font-size: 14px; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .st-now .bar { display: inline-block; height: .8em; vertical-align: -.05em; background: var(--ink); }
+  .st-meta { display: block; margin-top: 4px; color: var(--ink-soft); }
+  .st-hit { position: absolute; inset: 0 40px 0 0; z-index: 1; }
+  .star { position: relative; z-index: 2; width: 40px; height: 40px; display: grid; place-items: center; }
+  .star svg { width: 19px; height: 19px; }
+  .star[aria-pressed="true"] path { fill: currentColor; }
+  .star:hover path { stroke-width: 2.6; }
+
+  /* the station on air: a vermilion strip that overhangs into the mustard block */
+  .st.is-on {
+    background: var(--vermilion); color: var(--paper); border-bottom-color: var(--vermilion);
+    margin-left: -64px; padding-left: 64px;
+    clip-path: polygon(0 4%, 100% 0, 100% 100%, 1% 96%);
+    z-index: 3;
+  }
+  .st.is-on .thumb:not(.mark) { filter: url(#duo-ink-paper); }
+  .st.is-on .st-meta { color: rgba(246, 246, 243, .8); }
+  .st.is-on .st-now .bar { background: var(--paper); }
+
+  .more { display: flex; align-items: center; gap: 14px; margin: 18px 0 0 40px; }
+  .more i { display: grid; place-items: center; width: 30px; height: 30px; background: var(--ink); color: var(--paper); font: 400 26px/1 var(--gothic); font-style: normal; clip-path: polygon(0 5%, 100% 0, 96% 100%, 4% 95%); transition: transform .15s; }
+  .more[aria-expanded="true"] i { transform: rotate(45deg); }
+  .more:hover span { text-decoration: underline; text-underline-offset: 3px; }
+  .list.extra { margin-top: 8px; }
+  .list.extra .st { grid-template-columns: 40px minmax(0, 1fr) 40px; padding: 8px 0; }
+  .list.extra .st-name { font-size: 22px; }
+  .foot { margin: 46px 0 0 40px; font-size: 12px; color: var(--ink-soft); max-width: 48ch; }
+
+  /* saved + history */
+  .tr { display: grid; grid-template-columns: 40px 48px minmax(0, 1fr) auto 40px; align-items: center; gap: 0 14px; padding: 10px 0; border-bottom: 1px solid var(--ink); }
+  .tr img { width: 48px; height: 48px; object-fit: cover; filter: url(#duo-ink-mustard); transition: filter .2s; }
+  .tr:hover img { filter: none; }
+  .tr .t-title { display: block; font: 400 23px/1 var(--gothic); text-transform: uppercase; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tr .t-artist { display: block; font-size: 14px; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tr .t-meta { display: block; margin-top: 3px; color: var(--ink-soft); }
+  .tr .links { display: flex; gap: 12px; }
+  .tr .links a { text-decoration: none; border-bottom: 1.5px solid var(--ink); }
+  .day { padding: 22px 0 8px 40px; border-bottom: 2px solid var(--ink); }
+  .time { font: 600 11px/1 var(--sans); font-variation-settings: "wdth" 125; padding-left: 2px; }
+
+  /* mockup-only state switcher */
+  .demo { position: fixed; right: 16px; bottom: 16px; z-index: 50; display: flex; gap: 2px; background: var(--paper); border: 1.5px solid var(--ink); padding: 3px; }
+  .demo button { padding: 6px 8px 5px; }
+  .demo button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+
+  @keyframes blink { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) {
+    .signal path, .chip i { animation: none !important; }
+    .redact::after { transition: none !important; }
+  }
+
+  /* ================= narrower desktop ================= */
+  @media (max-width: 1180px) {
+    :root { --art: 26vw; --pad: 32px; }
+    .transport { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 12px; }
+    .quality { grid-column: 1 / -1; grid-row: 2; }
+  }
+
+  /* ================= phone ================= */
+  @media (max-width: 760px) {
+    :root { --pad: 16px; --art: 40vw; }
+    .poster { grid-template-columns: minmax(0, 1fr); }
+    .block { position: relative; height: auto; padding-top: 16px; }
+    .masthead { flex-wrap: wrap; gap: 10px 18px; }
+    .wordmark span { font-size: 30px; }
+    .tabs { margin-left: 0; width: 100%; gap: 20px; }
+    .now { padding-top: 18px; }
+    .art-wrap { align-self: flex-start; margin: 0 0 30px 6px; }
+    .state-row { max-width: none; }
+    .title { font-size: 72px; }
+    .artist { font-size: 24px; }
+    .signal { height: 56px; margin-top: 12px; }
+    .transport {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+      background: var(--ink); color: var(--paper);
+      margin: 0; border: 0;
+      padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+      grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px;
+    }
+    .play { width: 62px; height: 46px; }
+    .play path { fill: var(--paper); }
+    .facade { opacity: .6; }
+    .on-air strong { font-size: 24px; }
+    .quality { display: none; }
+    .vol .label { display: none; }
+    .volume { height: 40px; }
+    .volume button { border-color: var(--paper); }
+    .volume button.on { background: var(--paper); }
+    .m-quality { display: flex !important; }
+    .alert { margin-right: 16px; }
+    .paper { padding: 24px 16px 120px; }
+    .paper-head, .more, .foot, .day { padding-left: 0; margin-left: 0; }
+    .st { grid-template-columns: 30px 54px minmax(0, 1fr) 40px; gap: 0 12px; }
+    .thumb { width: 54px; height: 54px; }
+    .st-name { font-size: 25px; }
+    .st-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variation-settings: "wdth" 100; letter-spacing: .1em; }
+    .st.is-on { margin: 0 -16px; padding: 11px 16px; }
+    .tr { grid-template-columns: 34px 44px minmax(0, 1fr) 40px; }
+    .tr .links { display: none; }
+    .tr img { width: 44px; height: 44px; }
+    .demo { position: static; margin: 32px 0 0; width: max-content; }
+  }
+  .m-quality { display: none; gap: 2px; margin-top: 14px; }
+  .m-quality button { padding: 7px 10px 6px; }
+  .m-quality button[aria-pressed="true"] { background: var(--ink); color: var(--mustard); }
+</style>
+</head>
+<body data-state="on">
+
+<!-- Duotone prints: luminance is mapped onto two of the palette's inks. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="duo-ink-mustard" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/>
+      <feComponentTransfer><feFuncR type="linear" slope="1.7" intercept="-.32"/><feFuncG type="linear" slope="1.7" intercept="-.32"/><feFuncB type="linear" slope="1.7" intercept="-.32"/></feComponentTransfer>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0.071 0.290"/>
+        <feFuncG type="table" tableValues="0.082 0.620"/>
+        <feFuncB type="table" tableValues="0.129 0.278"/>
+      </feComponentTransfer>
+    </filter>
+    <filter id="duo-ink-paper" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/>
+      <feComponentTransfer><feFuncR type="linear" slope="1.7" intercept="-.32"/><feFuncG type="linear" slope="1.7" intercept="-.32"/><feFuncB type="linear" slope="1.7" intercept="-.32"/></feComponentTransfer>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0.071 0.957"/>
+        <feFuncG type="table" tableValues="0.082 0.961"/>
+        <feFuncB type="table" tableValues="0.129 0.941"/>
+      </feComponentTransfer>
+    </filter>
+    <filter id="duo-ink-vermilion" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values=".3 .59 .11 0 0  .3 .59 .11 0 0  .3 .59 .11 0 0  0 0 0 1 0"/>
+      <feComponentTransfer><feFuncR type="linear" slope="1.7" intercept="-.32"/><feFuncG type="linear" slope="1.7" intercept="-.32"/><feFuncB type="linear" slope="1.7" intercept="-.32"/></feComponentTransfer>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues="0.071 0.122 0.957"/>
+        <feFuncG type="table" tableValues="0.082 0.180 0.961"/>
+        <feFuncB type="table" tableValues="0.129 0.431 0.941"/>
+      </feComponentTransfer>
+    </filter>
+  </defs>
+</svg>
+
+<div class="poster">
+  <!-- ===================== the mustard block: now playing ===================== -->
+  <section class="block" aria-label="Now playing">
+    <svg class="facade" id="facade" aria-hidden="true"></svg>
+    <header class="masthead">
+      <a class="wordmark" href="#" aria-label="Listening Post">
+        <!-- three waves cut from one sheet -->
+        <svg viewBox="0 0 38 30" aria-hidden="true">
+          <path d="M0 0H38V30H0Z M4 9c3.5-4 6.5-4 10 0s6.5 4 10 0 6.5-4 10 0v3c-3.5-4-6.5-4-10 0s-6.5 4-10 0-6.5-4-10 0Z M4 19c3.5-4 6.5-4 10 0s6.5 4 10 0 6.5-4 10 0v2.5c-3.5-4-6.5-4-10 0s-6.5 4-10 0-6.5-4-10 0Z" fill-rule="evenodd" fill="#121521"/>
+        </svg>
+        <span>Listening Post</span>
+      </a>
+      <nav class="tabs" role="tablist" aria-label="Sections">
+        <button class="tab label" role="tab" aria-selected="true" data-panel="stations">Stations</button>
+        <button class="tab label" role="tab" aria-selected="false" data-panel="saved">Saved<span class="n">5</span></button>
+        <button class="tab label" role="tab" aria-selected="false" data-panel="history">History</button>
+      </nav>
+    </header>
+
+    <div class="now" id="now">
+      <div class="art-wrap">
+        <img class="art" id="art" alt="">
+        <span class="art art-mark" id="art-mark" hidden><i></i><b></b></span>
+      </div>
+
+      <div class="credits">
+        <div class="alert" role="alert">
+          <div>
+            <b>Signal lost</b>
+            <p><span id="lost-station">Secret Agent</span> dropped. Retrying in <span id="retry">4</span> s; playback pauses in <span id="giveup">52</span> s if it stays silent.</p>
+          </div>
+          <button class="label" id="retry-now">Retry now</button>
+        </div>
+
+        <div class="state-row">
+          <span class="chip label" id="chip"><i></i><span id="chip-text">On air</span></span>
+          <span class="label" id="station-line">Secret Agent · SomaFM</span>
+        </div>
+        <h1 class="title" id="title" aria-live="polite"></h1>
+        <p class="subtitle label redact" id="subtitle"></p>
+        <p class="byline">
+          <span class="artist redact" id="artist"></span>
+          <span class="album redact" id="album"></span>
+        </p>
+        <div class="m-quality label" role="group" aria-label="Stream quality">
+          <button aria-pressed="true">Max</button><button aria-pressed="false">Medium</button><button aria-pressed="false">Low</button>
+        </div>
+      </div>
+
+      <div class="signal" aria-hidden="true">
+        <svg viewBox="0 0 2400 74">
+          <g class="amp"><path id="w1" stroke="#121521" stroke-width="7" style="--L:300;--t:9s"/></g>
+          <g class="amp"><path id="w2" stroke="#1F2E6E" stroke-width="5" style="--L:200;--t:5.5s"/></g>
+          <g class="amp"><path id="w3" stroke="#F4F5F0" stroke-width="3" style="--L:400;--t:12s"/></g>
+        </svg>
+      </div>
+
+      <div class="actions">
+        <button class="save label" id="save" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          <span>Save track</span>
+        </button>
+        <span id="links" style="display:contents"></span>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button class="play" id="play" aria-label="Pause">
+        <svg viewBox="0 0 84 62" aria-hidden="true"><path id="play-shape" fill-rule="evenodd"/></svg>
+      </button>
+      <div class="on-air">
+        <strong id="bar-station">Secret Agent</strong>
+        <span class="label" id="bar-status">On air · 128 AAC</span>
+      </div>
+      <div class="quality label" role="group" aria-label="Stream quality" id="quality"></div>
+      <div class="vol">
+        <span class="label">Volume</span>
+        <div class="volume" id="volume" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="7" tabindex="0"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== the paper column ===================== -->
+  <section class="paper">
+    <div class="panel" id="panel-stations">
+      <div class="paper-head"><h2>Stations</h2><span class="label">15 on the dial</span></div>
+      <ol class="list" id="stations"></ol>
+      <button class="more label" id="more" aria-expanded="false"><i>+</i><span>49 more stations</span></button>
+      <ol class="list extra" id="extra" hidden></ol>
+      <p class="foot">Streams from SomaFM, LuxuriaMusic, Lounge Radio, Sovietwave, laut.fm and Live365. Track names and covers are looked up live; nothing is downloaded.</p>
+    </div>
+    <div class="panel" id="panel-saved" hidden>
+      <div class="paper-head"><h2>Saved tracks</h2><span class="label">5 tracks</span></div>
+      <ol class="list" id="saved"></ol>
+    </div>
+    <div class="panel" id="panel-history" hidden>
+      <div class="paper-head"><h2>History</h2><span class="label">Last 24 hours</span></div>
+      <div id="history"></div>
+    </div>
+    <div class="demo label" role="group" aria-label="Mockup states">
+      <button data-demo="on" aria-pressed="true">On air</button>
+      <button data-demo="loading" aria-pressed="false">Loading</button>
+      <button data-demo="lost" aria-pressed="false">Lost</button>
+      <button data-demo="paused" aria-pressed="false">Paused</button>
+    </div>
+  </section>
+</div>
+
+<script>
+const STAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.9 6.3 6.9.7-5.2 4.6 1.5 6.8L12 17.4l-6.1 3.5 1.5-6.8-5.2-4.6 6.9-.7z" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+const ARROW = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13L12 4M5 3.5h7.5V11" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
+const SOMA = (f) => `https://api.somafm.com/logos/512/${f}`;
+const QS = {
+  soma: [["Max", "128 AAC"], ["Medium", "64 AAC+"], ["Low", "32 AAC+"]],
+  soma256: [["Max", "256 MP3"], ["Medium", "128 AAC"], ["Low", "32 AAC+"]],
+  lux: [["Max", "64 AAC+"], ["Medium", "64 AAC+"], ["Low", "64 MP3"]],
+  one: [["Max", "128 MP3"], ["Medium", "128 MP3"], ["Low", "128 MP3"]],
+  jet: [["Max", "320 MP3"], ["Medium", "320 MP3"], ["Low", "320 AAC"]],
+  lounge: [["Max", "128 MP3"], ["Medium", "128 MP3"], ["Low", "64 AAC+"]],
+  sw: [["Max", "128 AAC"], ["Medium", "128 AAC"], ["Low", "128 MP3"]],
+};
+const S = [
+  { name: "Secret Agent", net: "SomaFM", q: "soma", lis: 184, fav: true, img: SOMA("secretagent512.png?v=1299188268"), artist: "Dj Food", title: "Minitoka", album: "A Recipe for Disaster" },
+  { name: "Interstellar Espionage", net: "Live365", q: "one", img: "https://media.live365.com/download/328125dd-1f20-4abf-99bf-c4a9261009f4.png", artist: "Mr. Moai & The Tikiheads", title: "Shaken and Stirred", cover: "https://media.live365.com/download/68266f41-8b4d-4ee8-bcdc-7482bc217c00.jpg" },
+  { name: "LuxuriaMusic", net: "LuxuriaMusic", q: "lux", fav: true, mark: ["Lux", "m-circle"], artist: "Richard “Groove” Holmes", title: "Why Don’t You Do Right?", cover: "https://is1-ssl.mzstatic.com/image/thumb/Music2/v4/ec/37/24/ec372432-83b0-713f-bde4-eb1548026677/887845794949.jpg/600x600bb.jpg" },
+  { name: "Cinemaitaliano", net: "laut.fm", q: "one", img: "https://assets.laut.fm/bc3e6082f86562370a9670fd7e96963e?t=_640x640", artist: "Franco De Gemini", title: "What Is This Love?", album: "(Italian Girls Like) Ear-Catching Melodies" },
+  { name: "Illinois Street Lounge", net: "SomaFM", q: "soma", lis: 49, img: SOMA("illstreet512.png?v=1747344746"), artist: "The Ray Conniff Singers", title: "Frenesi" },
+  { name: "Tiki Time", net: "SomaFM", q: "soma256", lis: 15, img: SOMA("tikitime512.jpg?v=1695348831"), artist: "Arthur Lyman", title: "Katsumi Love Theme" },
+  { name: "WJST Jet Set Radio", net: "Live365", q: "jet", img: "https://media.live365.com/download/6b35136b-a849-4948-8233-35fb3baf82e5.png", artist: "The Italian Guitars", title: "Tango delle Rose", album: "American Airlines Popular Program Vol. 31, 1967", cover: "https://media.live365.com/download/438fcad6-c5a1-4bb7-9fe2-813a10c2cd94.jpg" },
+  { name: "Lounge Radio", net: "lounge-radio.com", q: "lounge", mark: ["LR", "m-tri"], artist: "Gotan Project", title: "Vuelvo al Sur" },
+  { name: "Soft Lounge Cinema", net: "laut.fm", q: "one", img: "https://assets.laut.fm/bf340417915e8c2b40e5eeccc1969e53?t=_640x640", artist: "Giuliano Sorgini", title: "Toiry" },
+  { name: "Bossa Beyond", net: "SomaFM", q: "soma256", lis: 75, img: SOMA("bossa-512.jpg?v=1695354225"), artist: "Eddy Harris, Lalo Schifrin", title: "Samba Para Dos" },
+  { name: "Groove Salad", net: "SomaFM", q: "soma256", lis: 1491, img: SOMA("groovesalad512.png?v=1780812671"), artist: "Fila Brazillia", title: "The Silver Scale" },
+  { name: "Groove Salad 2", net: "SomaFM", q: "soma256", lis: 175, img: SOMA("groovesalad2512.png?v=1779933336"), artist: "Nacho Sotomayor", title: "Memory Land (Reverse Edit)" },
+  { name: "Groove Salad Classic", net: "SomaFM", q: "soma", lis: 292, img: SOMA("gsclassic512.jpg?v=1747344773"), artist: "Nightmares On Wax", title: "Argha Noah" },
+  { name: "DEF CON Radio", net: "SomaFM", q: "soma256", lis: 136, img: SOMA("defcon512.png?v=1781243226"), artist: null, title: null },
+  { name: "Sovietwave", net: "waveradio.org", q: "sw", mark: ["SW", "m-star"], artist: "KRASOTIN, Полярность", title: "Держись, моя любовь" },
+];
+const EXTRA = ["Beat Blender", "Black Rock FM", "Boot Liquor", "Cliqhop IDM", "Covers", "Deep Space One", "Drone Zone", "Fluid", "Folk Forward", "Lush", "Mission Control", "Seven Inch Soul", "Space Station Soma", "Suburbs of Goa", "Synphaera", "The Trip", "Underground 80s", "Vaporwaves", "007 (laut.fm)", "Exotica (laut.fm)", "Cocktail Radio", "Surf (laut.fm)", "Hawaiian Hi-Fi", "Cinemix"];
+const SAVED = [
+  [2, "18 Nov"], [6, "19 Nov"], [9, "22 Nov"], [1, "26 Nov"], [0, "28 Nov"],
+];
+const HISTORY = [
+  ["Today", [[0, "11:42"], [0, "11:38", "Sven Libaek", "Nightmare"], [0, "11:33", "Bruno Nicolai", "Notturno senza fine"], [2, "10:58"], [2, "10:54", "Les Baxter", "Quiet Village"]]],
+  ["Yesterday", [[6, "22:15"], [3, "21:47"], [9, "21:40"]]],
+];
+
+let current = 0, playing = true;
+const $ = (id) => document.getElementById(id);
+
+// ---------- the facade grid (North by Northwest) ----------
+function drawFacade() {
+  const svg = $("facade");
+  const r = svg.getBoundingClientRect();
+  const W = r.width, H = r.height;
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const vx = W * 1.9, vy = -H * 0.9;          // vanishing point far beyond the top-right corner
+  let out = "";
+  // near-vertical mullions, fanning toward the vanishing point
+  for (let i = -6; i <= 26; i++) {
+    const x0 = (i / 20) * W * 1.15;
+    out += `<line x1="${x0}" y1="${H}" x2="${x0 + (vx - x0) * 0.55}" y2="${H + (vy - H) * 0.55}"/>`;
+  }
+  // floor lines, steepening as they rise
+  for (let j = 0; j <= 16; j++) {
+    const t = j / 16;
+    const y = H * (1.15 - t * 1.4);
+    out += `<line x1="${-W * 0.1}" y1="${y + W * 0.32}" x2="${W * 1.1}" y2="${y - W * 0.06 * (1 + t)}"/>`;
+  }
+  svg.innerHTML = out;
+}
+drawFacade();
+addEventListener("resize", drawFacade);
+
+// ---------- Charade signal ----------
+function wave(L, A, y = 37) {
+  let d = `M0 ${y}`;
+  for (let x = 0; x <= 2400; x += L / 2) {
+    const dir = (x / (L / 2)) % 2 === 0 ? -1 : 1;
+    d += ` Q${x + L / 4} ${y + dir * A * 2} ${x + L / 2} ${y}`;
+  }
+  return d;
+}
+$("w1").setAttribute("d", wave(300, 14));
+$("w2").setAttribute("d", wave(200, 11));
+$("w3").setAttribute("d", wave(400, 17));
+
+// ---------- title fitting: words only, never broken mid-word; at most three lines ----------
+const ctx = document.createElement("canvas").getContext("2d");
+function splitTitle(text) {
+  // "Memory Land (Reverse Edit)" → the edit note becomes a small credit line.
+  const m = text.match(/^(.+?)\s*([(\[][^()\[\]]+[)\]])$/);
+  return m ? [m[1], m[2].slice(1, -1)] : [text, ""];
+}
+function linesFor(words, size, maxW) {
+  ctx.font = `${size}px "League Gothic", "Oswald"`;
+  const lines = [];
+  let line = "";
+  for (const w of words) {
+    const t = line ? line + " " + w : w;
+    if (ctx.measureText(t).width <= maxW || !line) line = t; else { lines.push(line); line = w; }
+  }
+  lines.push(line);
+  return lines.length <= 3 && lines.every((l) => ctx.measureText(l).width <= maxW) ? lines : null;
+}
+const artWrap = document.querySelector(".art-wrap");
+function roomForCover() {
+  const now = $("now");
+  const cs = getComputedStyle(now);
+  let used = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 30;
+  for (const c of now.children) {
+    if (c === artWrap) continue;
+    const m = getComputedStyle(c);
+    used += c.getBoundingClientRect().height + parseFloat(m.marginTop) + parseFloat(m.marginBottom);
+  }
+  return now.clientHeight - used;
+}
+function layoutTitle(text) {
+  const el = $("title");
+  const [main, sub] = splitTitle(text);
+  $("subtitle").textContent = sub;
+  const maxW = el.clientWidth - 4;
+  const words = main.toUpperCase().split(/\s+/);
+  const phone = matchMedia("(max-width: 760px)").matches;
+  const min = phone ? 44 : 72;
+  const maxArt = Math.min(innerWidth * 0.28, innerHeight * 0.4);
+  const minArt = Math.min(240, innerHeight * 0.26);
+  let size = phone ? Math.min(96, innerWidth * 0.24) : Math.min(230, innerWidth * 0.14);
+  const esc = (l) => l.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  artWrap.style.cssText = "";
+  for (; size >= min; size -= 4) {
+    const lines = linesFor(words, size, maxW);
+    if (!lines) continue;
+    el.style.fontSize = size + "px";
+    el.innerHTML = lines.map((l) => `<span class="line redact">${esc(l)}</span>`).join("");
+    if (phone) return;
+    // The cover takes whatever height the credits leave, but never less than minArt.
+    const room = roomForCover();
+    if (room >= minArt || size - 4 < min) {
+      const side = Math.max(minArt, Math.min(maxArt, room));
+      artWrap.style.width = artWrap.style.height = side + "px";
+      artWrap.style.setProperty("--side", side + "px");
+      return;
+    }
+  }
+}
+
+// ---------- render now playing ----------
+function links(s) {
+  const q = encodeURIComponent(`${s.artist} ${s.title}`);
+  return [["YouTube", `https://www.youtube.com/results?search_query=${q}`], ["YT Music", `https://music.youtube.com/search?q=${q}`], ["Spotify", `https://open.spotify.com/search/${q}`], ["Discogs", `https://www.discogs.com/search/?q=${q}&type=all`]]
+    .map(([l, h]) => `<a class="out label" href="${h}" target="_blank" rel="noreferrer">${l}${ARROW}</a>`).join("");
+}
+function renderNow() {
+  const s = S[current];
+  const art = $("art");
+  const usesCover = !!s.cover;
+  const mark = $("art-mark");
+  art.hidden = !(s.cover || s.img);
+  mark.hidden = !art.hidden;
+  if (art.hidden) {
+    mark.className = `art art-mark ${s.mark[1]}`;
+    mark.querySelector("b").textContent = s.mark[0];
+  } else {
+    art.src = s.cover || s.img;
+  }
+  art.classList.toggle("is-logo", !usesCover);
+  $("station-line").textContent = s.net === s.name ? s.name : `${s.name} · ${s.net}`;
+  layoutTitle(s.title || "Unknown title");
+  $("artist").textContent = s.artist || "Unknown artist";
+  $("album").textContent = s.album || (s.lis ? `${s.lis.toLocaleString("en")} listening` : "");
+  $("links").innerHTML = s.title ? links(s) : "";
+  $("save").style.display = s.title ? "" : "none";
+  $("bar-station").textContent = s.name;
+  $("lost-station").textContent = s.name;
+  renderQuality();
+  setStatus();
+}
+function renderQuality() {
+  const qs = QS[S[current].q];
+  $("quality").innerHTML = qs.map(([l, k], i) => `<button aria-pressed="${i === 0}">${l}<small>${k}</small></button>`).join("");
+  $("quality").querySelectorAll("button").forEach((b, _, all) => b.addEventListener("click", () => {
+    all.forEach((x) => x.setAttribute("aria-pressed", x === b));
+    setStatus();
+  }));
+}
+function quality() {
+  const b = $("quality").querySelector('[aria-pressed="true"]');
+  return b ? b.querySelector("small").textContent : "";
+}
+function setStatus() {
+  const st = document.body.dataset.state;
+  const text = { on: "On air", loading: "Tuning", lost: "Signal lost", paused: "Paused", idle: "Off air" }[st];
+  $("chip-text").textContent = text;
+  $("bar-status").textContent = st === "lost" ? `Retrying in ${retry} s` : `${text} · ${quality()}`;
+  $("chip").style.background = st === "lost" ? "var(--alert)" : "";
+  $("chip").style.color = st === "lost" ? "var(--paper)" : "";
+  playing = st !== "paused";
+  $("play-shape").setAttribute("d", "M0 0H84V62H0Z " + (playing ? "M30 17H38V45H30Z M46 17H54V45H46Z" : "M34 17L58 31L34 45Z"));
+  $("play").setAttribute("aria-label", playing ? "Pause" : "Play");
+}
+
+// ---------- station list ----------
+function thumb(s) {
+  if (s.mark) return `<span class="thumb mark ${s.mark[1]}"><i></i>${s.mark[0]}</span>`;
+  return `<img class="thumb" src="${s.img}" alt="" loading="lazy">`;
+}
+function nowLine(s) {
+  return s.title ? `${s.artist} — ${s.title}` : `<span class="bar" style="width:44%"></span> <span class="bar" style="width:22%"></span>`;
+}
+function renderStations() {
+  $("stations").innerHTML = S.map((s, i) => `
+    <li class="st${i === current ? " is-on" : ""}">
+      <span class="num">${String(i + 1).padStart(2, "0")}</span>
+      ${thumb(s)}
+      <button class="st-hit" data-i="${i}" aria-label="Play ${s.name}"></button>
+      <span class="st-text">
+        <span class="st-name"><span>${s.name}</span>${ARROW}</span>
+        <span class="st-now">${nowLine(s)}</span>
+        <span class="st-meta label">${s.net} · ${QS[s.q][0][1]}${s.lis ? ` · ${s.lis.toLocaleString("en")} listening` : ""}</span>
+      </span>
+      <button class="star" aria-pressed="${!!s.fav}" aria-label="Favourite ${s.name}">${STAR}</button>
+    </li>`).join("");
+  $("stations").querySelectorAll(".st-hit").forEach((b) => b.addEventListener("click", () => tune(Number(b.dataset.i))));
+  bindStars($("stations"));
+}
+function bindStars(root) {
+  root.querySelectorAll(".star").forEach((b) => b.addEventListener("click", () => b.setAttribute("aria-pressed", b.getAttribute("aria-pressed") !== "true")));
+}
+$("extra").innerHTML = EXTRA.map((n, i) => `<li class="st"><span class="num">${String(i + 16).padStart(2, "0")}</span><button class="st-hit" aria-label="Play ${n}"></button><span class="st-text"><span class="st-name"><span>${n}</span>${ARROW}</span></span><button class="star" aria-pressed="false" aria-label="Favourite ${n}">${STAR}</button></li>`).join("");
+bindStars($("extra"));
+$("more").addEventListener("click", () => {
+  const open = $("more").getAttribute("aria-expanded") !== "true";
+  $("more").setAttribute("aria-expanded", open);
+  $("extra").hidden = !open;
+  $("more").querySelector("span").textContent = open ? "Hide 49 stations" : "49 more stations";
+});
+
+// ---------- saved + history ----------
+function trackRow(s, lead, override) {
+  const t = override ? { artist: override[0], title: override[1] } : s;
+  const img = s.cover || s.img;
+  const q = encodeURIComponent(`${t.artist} ${t.title}`);
+  return `<li class="tr">
+    <span class="time">${lead}</span>
+    ${img && !override ? `<img src="${img}" alt="" loading="lazy">` : `<span class="thumb mark m-circle" style="width:48px;height:48px;font-size:22px"><i></i>${s.name[0]}</span>`}
+    <span style="min-width:0"><span class="t-title">${t.title}</span><span class="t-artist">${t.artist}</span><span class="t-meta label">${s.name}</span></span>
+    <span class="links label"><a href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noreferrer">YouTube</a><a href="https://open.spotify.com/search/${q}" target="_blank" rel="noreferrer">Spotify</a></span>
+    <button class="star" aria-pressed="${!!override === false && lead.includes("Nov")}" aria-label="Save track">${STAR}</button>
+  </li>`;
+}
+$("saved").innerHTML = SAVED.map(([i, d]) => trackRow(S[i], d)).join("");
+$("history").innerHTML = HISTORY.map(([day, rows]) => `<div class="day label">${day}</div><ol class="list">${rows.map(([i, time, a, t]) => trackRow(S[i], time, a ? [a, t] : null)).join("")}</ol>`).join("");
+bindStars($("saved")); bindStars($("history"));
+
+document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => {
+  document.querySelectorAll(".tab").forEach((x) => x.setAttribute("aria-selected", x === t));
+  ["stations", "saved", "history"].forEach((p) => $("panel-" + p).hidden = p !== t.dataset.panel);
+}));
+
+// ---------- tuning: redact, swap, reveal ----------
+let tuneTimer;
+function tune(i) {
+  current = i;
+  renderStations();
+  document.body.dataset.state = "loading";
+  $("now").classList.add("is-loading");
+  setStatus();
+  clearTimeout(tuneTimer);
+  tuneTimer = setTimeout(() => {
+    renderNow();
+    // let the new text paint under the strips, then pull them away
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      $("now").classList.remove("is-loading");
+      document.body.dataset.state = "on";
+      setDemo("on");
+      setStatus();
+    }));
+  }, 380);
+}
+
+// ---------- transport ----------
+$("play").addEventListener("click", () => { document.body.dataset.state = playing ? "paused" : "on"; setDemo(document.body.dataset.state); setStatus(); });
+const vol = $("volume");
+let level = 5;
+for (let i = 1; i <= 7; i++) {
+  const b = document.createElement("button");
+  b.style.width = 10 + i * 6 + "px";
+  b.tabIndex = -1;
+  b.setAttribute("aria-label", `Volume ${i} of 7`);
+  b.addEventListener("click", () => { level = level === i ? i - 1 : i; drawVol(); });
+  vol.appendChild(b);
+}
+vol.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowUp" || e.key === "ArrowRight") level = Math.min(7, level + 1);
+  else if (e.key === "ArrowDown" || e.key === "ArrowLeft") level = Math.max(0, level - 1);
+  else return;
+  e.preventDefault(); drawVol();
+});
+function drawVol() { [...vol.children].forEach((b, i) => b.classList.toggle("on", i < level)); vol.setAttribute("aria-valuenow", level); }
+drawVol();
+$("save").addEventListener("click", () => {
+  const p = $("save").getAttribute("aria-pressed") !== "true";
+  $("save").setAttribute("aria-pressed", p);
+  $("save").querySelector("span").textContent = p ? "Saved" : "Save track";
+});
+document.querySelectorAll(".m-quality button").forEach((b, _, all) => b.addEventListener("click", () => all.forEach((x) => x.setAttribute("aria-pressed", x === b))));
+
+// ---------- mockup states ----------
+let retry = 4, giveup = 52, countdown;
+function setDemo(state) { document.querySelectorAll("[data-demo]").forEach((b) => b.setAttribute("aria-pressed", b.dataset.demo === state)); }
+document.querySelectorAll("[data-demo]").forEach((b) => b.addEventListener("click", () => {
+  const st = b.dataset.demo;
+  setDemo(st);
+  clearInterval(countdown);
+  document.body.dataset.state = st;
+  $("now").classList.toggle("is-loading", st === "loading");
+  if (st === "lost") {
+    retry = 4; giveup = 52;
+    countdown = setInterval(() => {
+      retry = retry > 1 ? retry - 1 : 8; giveup = Math.max(0, giveup - 1);
+      $("retry").textContent = retry; $("giveup").textContent = giveup; setStatus();
+    }, 1000);
+  }
+  setStatus();
+}));
+$("retry-now").addEventListener("click", () => document.querySelector('[data-demo="on"]').click());
+
+document.fonts.ready.then(() => { renderStations(); renderNow(); });
+// Anything that changes the credits' height (the lost-signal strip, a subtitle) refits title and cover.
+let lastH = 0;
+new ResizeObserver(() => {
+  const h = document.querySelector(".credits").getBoundingClientRect().height;
+  if (Math.abs(h - lastH) > 2 && !fitting) { lastH = h; refit(); }
+}).observe(document.querySelector(".credits"));
+let fitting = false;
+function refit() { fitting = true; layoutTitle(S[current].title || "Unknown title"); requestAnimationFrame(() => { lastH = document.querySelector(".credits").getBoundingClientRect().height; fitting = false; }); }
+addEventListener("resize", refit);
+</script>
+</body>
+</html>
