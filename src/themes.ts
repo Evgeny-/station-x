@@ -9,7 +9,19 @@ import { station } from "./engine";
  * Each pair was checked for at least 4.5:1 contrast between ink and block colour.
  */
 
-export const PATTERNS = ["charade", "rings", "strips", "halftone", "sunset", "zigzag", "vertigo"] as const;
+export const PATTERNS = [
+  "charade",
+  "rings",
+  "strips",
+  "halftone",
+  "sunset",
+  "zigzag",
+  "vertigo",
+  // drawn for one station each, after its artwork
+  "noir",
+  "bossa",
+  "tiki",
+] as const;
 export type Pattern = (typeof PATTERNS)[number];
 
 export interface Theme {
@@ -36,6 +48,14 @@ function mix(a: string, b: string, t: number): string {
     .join("")}`;
 }
 
+function luminance(hex: string): number {
+  const lin = (i: number) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * lin(1) + 0.7152 * lin(3) + 0.0722 * lin(5);
+}
+
 type Sheet = Omit<Theme, "seed">;
 
 const sheet = (bg: string, hot: string, pattern: Pattern, ink = BLACK): Sheet => ({
@@ -43,22 +63,25 @@ const sheet = (bg: string, hot: string, pattern: Pattern, ink = BLACK): Sheet =>
   hot,
   pattern,
   ink,
-  paper: ink === BLACK ? mix(bg, "#ffffff", 0.42) : mix(bg, "#000000", 0.32),
+  paper: luminance(bg) > 0.18 ? mix(bg, "#ffffff", 0.42) : mix(bg, "#000000", 0.32),
 });
 
 /** The Charade poster itself: what the page looks like before anything is tuned in. */
 const HOME = sheet("#eda706", "#dd4224", "charade");
 
 const THEMES: Record<string, Sheet> = {
-  "soma:secretagent": HOME,
+  // Secret Agent's artwork: red duotone stills, dark red spots, orange titles
+  "soma:secretagent": sheet("#3d0d11", "#f39c1e", "noir", "#f3e3cf"),
   // the orange egg chair in Lounge Radio's logo
   lounge: sheet("#ef8a3a", "#1d5e6e", "rings"),
   "soma:groovesalad": sheet("#8db43c", "#c8402a", "strips"),
   "soma:defcon": sheet("#15191d", "#3ccf6e", "halftone", CREAM),
-  "soma:bossa": sheet("#4fae9b", "#c23b52", "charade"),
+  // the cream sleeve with overprinted orange, blue, magenta and green letters
+  "soma:bossa": sheet("#efe2bc", "#c8105c", "bossa"),
   // pink go-go op-art; LuxuriaMusic's own site is red paisley on black
   luxuria: sheet("#f27aa0", "#a8112c", "zigzag"),
-  "soma:tikitime": sheet("#23584a", "#f08a3c", "zigzag", CREAM),
+  // white carved tiki letters on red, drawn in dark maroon
+  "soma:tikitime": sheet("#ee4f30", "#1f5c4a", "tiki", "#2b100d"),
   "soma:groovesalad2": sheet("#a9c45a", "#2f6b55", "halftone"),
   "soma:gsclassic": sheet("#6f9446", "#b8402a", "rings"),
   // the sunset from Sovietwave's own icon

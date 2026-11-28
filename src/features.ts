@@ -24,14 +24,16 @@ export class Features {
   high = 0;
   /** 1 on a detected beat, then decays. */
   kick = 0;
+  /** Counts detected beats, so a consumer can tell a new one arrived. */
+  beats = 0;
 
   private floor = new Float32Array(BANDS);
   private ceil = new Float32Array(BANDS).fill(0.1);
   private bins: Uint8Array<ArrayBuffer> | null = null;
   private edges: Int32Array | null = null;
   private edgesKey = "";
-  private bassAvg = 0;
-  private bassDev = 0.02;
+  private prevBass = new Float32Array(LOW_END);
+  private fluxAvg = 0.01;
   private sinceBeat = 1;
 
   /** True once everything has decayed to rest (nothing left to animate). */
@@ -65,14 +67,17 @@ export class Features {
       this.edgesKey = key;
     }
     const e = this.edges!;
-    let bass = 0;
+    let flux = 0;
     for (let i = 0; i < BANDS; i++) {
       const from = e[i];
       const to = Math.max(from, e[i + 1] - 1);
       let sum = 0;
       for (let b = from; b <= to; b++) sum += this.bins[b];
       const raw = sum / ((to - from + 1) * 255);
-      if (i < LOW_END) bass += raw;
+      if (i < LOW_END) {
+        flux += Math.max(0, raw - this.prevBass[i]);
+        this.prevBass[i] = raw;
+      }
       // Floor: drops at once, creeps up. Ceiling: jumps at once, sinks slowly.
       const fl = this.floor[i];
       this.floor[i] = raw < fl ? fl + (raw - fl) * Math.min(1, dt * 10) : fl + (raw - fl) * dt * 0.35;
@@ -81,16 +86,16 @@ export class Features {
       const n = clamp((raw - this.floor[i]) / Math.max(0.06, this.ceil[i] - this.floor[i]));
       this.approach(i, n, dt);
     }
-    // Beat: the bass jumps well above its recent average.
-    bass /= LOW_END;
-    const dev = bass - this.bassAvg;
-    this.bassAvg += dev * Math.min(1, dt * 2.5);
-    this.bassDev += (Math.abs(dev) - this.bassDev) * Math.min(1, dt * 1.5);
+    // Beat: spectral flux in the bass (how much it rose since the last frame) well above its
+    // running average, at most about four times a second.
+    flux /= LOW_END;
     this.sinceBeat += dt;
-    if (dev > Math.max(0.02, this.bassDev * 1.8) && this.sinceBeat > 0.28) {
+    if (flux > this.fluxAvg * 1.6 + 0.004 && this.sinceBeat > 0.25) {
       this.kick = 1;
+      this.beats++;
       this.sinceBeat = 0;
     }
+    this.fluxAvg += (flux - this.fluxAvg) * Math.min(1, dt * 1.2);
   }
 
   /** A slow, plausible pulse for streams we cannot hear (about 104 bpm). */
@@ -104,6 +109,7 @@ export class Features {
     this.sinceBeat += dt;
     if (this.sinceBeat > 60 / 104) {
       this.kick = 0.5 * gain;
+      this.beats++;
       this.sinceBeat = 0;
     }
   }

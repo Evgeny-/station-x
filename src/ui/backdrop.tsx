@@ -33,7 +33,12 @@ uniform int uPat[2];
 uniform float uSeed[2];
 uniform float uWipe;    // 0..1, eased
 uniform vec4 uAudio;    // low, mid, high, kick
-uniform float uSpin;    // accumulated turning, driven from JS with inertia
+uniform float uSpin;    // the spiral's turning, driven from JS with inertia (may reverse)
+uniform vec4 uMotion;   // slow, musical motion from JS: energy, beat bounce, fan turn, sway phase
+#define ENERGY uMotion.x
+#define BOUNCE uMotion.y
+#define TURN uMotion.z
+#define SWAY uMotion.w
 uniform sampler2D uSpec;
 out vec4 outColor;
 
@@ -46,19 +51,18 @@ float hash2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.54
 float fill(float d) { return 1.0 - smoothstep(-AA, AA, d); }
 float spec(float x) { return texture(uSpec, vec2(clamp(x, 0.0, 1.0), 0.5)).r; }
 
-struct Pal { vec3 bg; vec3 t1; vec3 t2; vec3 t3; vec3 hot; };
+struct Pal { vec3 bg; vec3 t1; vec3 t2; vec3 t3; vec3 hot; vec3 ink; };
 
-// Saul Bass's Charade titles: three ribbons, standing waves that swell with lows, mids and highs.
+// Saul Bass's Charade titles: three ribbons, standing waves that swell with the music and bounce on the beat.
 vec3 charade(vec2 p, Pal c, float s) {
   vec3 col = c.bg;
   for (int i = 0; i < 3; i++) {
     float fi = float(i);
-    float band = i == 0 ? uAudio.x : (i == 1 ? uAudio.y : uAudio.z);
     float len = R.x * (0.62 - 0.12 * fi) * (0.85 + 0.3 * s);
-    float amp = R.y * (0.03 + 0.09 * band + 0.035 * uAudio.w);
+    float amp = R.y * (0.035 + 0.075 * ENERGY + 0.035 * BOUNCE * (1.0 - 0.3 * fi));
     float breathe = 0.65 + 0.35 * cos(uTime * (0.31 + 0.11 * fi) + s * 6.28 + fi * 2.0);
     float y = R.y * (0.46 + 0.15 * fi) + amp * breathe * sin(6.2832 * p.x / len + s * 3.0 + fi * 1.9);
-    float th = (i == 0 ? 56.0 : (i == 1 ? 34.0 : 20.0)) * (0.8 + 0.45 * band);
+    float th = (i == 0 ? 56.0 : (i == 1 ? 34.0 : 20.0)) * (0.8 + 0.4 * ENERGY);
     vec3 tone = i == 0 ? c.t2 : (i == 1 ? c.t3 : c.t1);
     col = mix(col, tone, fill(abs(p.y - y) - th * 0.5));
   }
@@ -71,8 +75,8 @@ vec3 rings(vec2 p, Pal c, float s) {
   float r = length(d);
   float a = atan(d.y, d.x);
   float lam = 38.0 + 12.0 * s;
-  r += (3.0 + 10.0 * uAudio.y) * sin(a * 5.0 + s * 9.0 + uTime * 0.12) * smoothstep(0.0, 160.0, r);
-  r *= 1.0 - 0.05 * uAudio.x - 0.04 * uAudio.w;
+  r += (3.0 + 10.0 * ENERGY) * sin(a * 5.0 + s * 9.0 + uTime * 0.12) * smoothstep(0.0, 160.0, r);
+  r *= 1.0 - 0.03 * ENERGY - 0.035 * BOUNCE;
   float f = r / lam;
   float idx = floor(f);
   float band = (abs(fract(f) - 0.5) - 0.25) * lam;
@@ -87,7 +91,7 @@ vec3 strips(vec2 p, Pal c, float s) {
   float i = floor(p.x / pitch);
   float cx = (i + 0.5) * pitch;
   float v = spec((cx + uStage.x) / uRes.x);
-  float top = R.y * (0.84 - 0.48 * v - 0.04 * uAudio.w) + (p.x - cx) * (hash1(i + s * 31.0) - 0.5) * 0.3;
+  float top = R.y * (0.84 - 0.48 * v - 0.03 * BOUNCE) + (p.x - cx) * (hash1(i + s * 31.0) - 0.5) * 0.3;
   float side = abs(p.x - cx) - (pitch * 0.5 - 4.0);
   vec3 col = mix(c.bg, mod(i, 2.0) < 1.0 ? c.t1 : c.t2, fill(max(side, top - p.y)));
   // a scrap of accent paper on the loudest strips
@@ -103,8 +107,8 @@ vec3 halftone(vec2 p, Pal c, float s) {
   vec2 q = rot * p;
   vec2 g = (floor(q / cell) + 0.5) * cell;
   vec2 gc = transpose(rot) * g;
-  float f1 = 1.0 - smoothstep(0.0, R.y * (0.4 + 0.1 * uAudio.x + 0.06 * uAudio.w), length(gc - vec2(R.x * (0.7 + 0.1 * s), R.y * 0.34)));
-  float f2 = 1.0 - smoothstep(0.0, R.y * (0.26 + 0.12 * uAudio.y), length(gc - vec2(R.x * 0.18, R.y * 0.82)));
+  float f1 = 1.0 - smoothstep(0.0, R.y * (0.4 + 0.1 * ENERGY + 0.05 * BOUNCE), length(gc - vec2(R.x * (0.7 + 0.1 * s), R.y * 0.34)));
+  float f2 = 1.0 - smoothstep(0.0, R.y * (0.26 + 0.12 * ENERGY), length(gc - vec2(R.x * 0.18, R.y * 0.82)));
   float v = max(f1, 0.85 * f2);
   float rad = cell * 0.47 * clamp(v * (0.8 + 0.45 * uAudio.z * hash2(g)), 0.0, 1.0);
   vec3 tone = v > 0.55 ? c.t2 : c.t1;
@@ -115,27 +119,27 @@ vec3 halftone(vec2 p, Pal c, float s) {
 vec3 sunset(vec2 p, Pal c, float s) {
   float hz = R.y * 0.58;
   vec2 o = vec2(R.x * (0.4 + 0.2 * s), hz);
-  float R = min(R.x, R.y) * (0.3 + 0.03 * uAudio.x + 0.03 * uAudio.w);
-  float sun = max(length(p - o) - R, p.y - hz);
-  float y0 = hz - R * 0.66;
+  float rad = min(R.x, R.y) * (0.3 + 0.025 * ENERGY + 0.025 * BOUNCE);
+  float sun = max(length(p - o) - rad, p.y - hz);
+  float y0 = hz - rad * 0.66;
   float t = clamp((p.y - y0) / (hz - y0), 0.0, 1.0);
-  float pitch = R * 0.15;
+  float pitch = rad * 0.15;
   float k = (p.y - y0) / pitch;
-  float gap = pitch * (0.05 + 0.22 * t) * (0.6 + 0.8 * uAudio.y);
+  float gap = pitch * (0.05 + 0.22 * t) * (0.6 + 0.8 * ENERGY);
   float cut = p.y > y0 ? gap * 0.5 - abs(fract(k) - 0.5) * pitch : -1e4;
   vec3 col = mix(c.bg, c.t1, fill(abs(p.y - hz) - 1.0));
   col = mix(col, mix(mix(c.bg, c.hot, 0.11), mix(c.bg, c.hot, 0.22), t), fill(max(sun, cut)));
   float z = p.y - hz;
   float n = round(log(max(z, 1.0) / 6.0) / log(1.35));
   float line = abs(z - 6.0 * pow(1.35, n)) - (1.0 + 0.3 * n);
-  float len = abs(p.x - o.x) - R * (0.3 + 0.9 * spec(0.12 + 0.06 * n));
+  float len = abs(p.x - o.x) - rad * (0.3 + 0.9 * spec(0.12 + 0.06 * n));
   return mix(col, mix(c.bg, c.hot, 0.14), fill(max(max(line, len), 2.0 - z)));
 }
 
 // Op-art zigzags; the bass stretches them.
 vec3 zigzag(vec2 p, Pal c, float s) {
   float P = 90.0 + 50.0 * s;
-  float A = 6.0 + 24.0 * uAudio.x + 10.0 * uAudio.w;
+  float A = 6.0 + 20.0 * ENERGY + 10.0 * BOUNCE;
   float tri = abs(fract(p.x / P + s) - 0.5) * 4.0 - 1.0;
   float y = p.y + A * tri * (0.7 + 0.3 * sin(p.y * 0.006 + s * 5.0));
   float S = 30.0 + 10.0 * s;
@@ -156,9 +160,185 @@ vec3 vertigo(vec2 p, Pal c, float s) {
   float f = arms * a / 6.2832 + twist * log(r) - uSpin;
   float g = length(vec2(arms / (6.2832 * r), twist / r));
   float fade = smoothstep(10.0, 60.0, r) * (1.0 - smoothstep(R.y * 0.6, R.y * 1.15, r));
-  float half_ = 0.22 + 0.07 * uAudio.y;
+  float half_ = 0.22 + 0.07 * ENERGY;
   vec3 col = mix(c.bg, c.t1, fill((abs(fract(f) - 0.5) - half_) / g) * fade);
-  return mix(col, c.t3, fill(r - 7.0 - 5.0 * uAudio.w));
+  return mix(col, c.t3, fill(r - 7.0 - 5.0 * BOUNCE));
+}
+
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = hash2(i);
+  float b = hash2(i + vec2(1.0, 0.0));
+  float c = hash2(i + vec2(0.0, 1.0));
+  float d = hash2(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+  for (int i = 0; i < 4; i++) {
+    v += a * vnoise(p);
+    p = p * 2.03 + vec2(1.7, 9.2);
+    a *= 0.5;
+  }
+  return v;
+}
+
+// Secret Agent: a dark room at night. Smoke hangs in the air and curls slowly upward; light falls
+// through venetian blinds as long rays that drift like the lamps of passing cars, and specks of
+// dust glint in them. The music thickens the smoke and opens the blinds; beats flare the light.
+vec3 noir(vec2 p, Pal c, float s) {
+  float t = uTime;
+  vec2 q = p / R.y * 2.4;
+  vec2 warp = vec2(fbm(q + vec2(0.0, t * 0.035)), fbm(q + vec2(5.2, 1.3) - vec2(0.0, t * 0.03)));
+  float smoke = fbm(q * 1.2 + 1.8 * warp + vec2(s * 7.0, t * 0.02));
+  smoke = smoothstep(0.3, 0.8, smoke) * (0.7 + 0.5 * ENERGY);
+  vec3 col = mix(c.bg, mix(c.bg, c.ink, 0.16), smoke * 0.75);
+  // rays from a window up and to the right
+  float ang = 2.2 + 0.12 * sin(t * 0.07 + s * 6.0);
+  vec2 dir = vec2(cos(ang), sin(ang));
+  vec2 d = p - vec2(R.x * 1.02, R.y * 0.02);
+  float along = dot(d, dir);
+  float across = dot(d, vec2(-dir.y, dir.x));
+  float open = 0.3 + 0.25 * ENERGY;
+  float slat = smoothstep(open * 0.5 + 0.08, open * 0.5 - 0.08, abs(fract(across / 30.0) - 0.5));
+  float band = smoothstep(R.y * 0.34, R.y * 0.26, abs(across + R.y * 0.05));
+  float reach = smoothstep(-20.0, 60.0, along) * (1.0 - smoothstep(R.y * 0.6, R.y * 1.5, along));
+  float beam = slat * band * reach;
+  col = mix(col, vec3(0.98, 0.66, 0.26), 0.24 * beam * (0.2 + 0.8 * smoke) * (1.0 + 0.6 * max(BOUNCE, 0.0)));
+  // dust drifting up through the light
+  vec2 g = (p + vec2(0.0, t * 6.0)) / 26.0;
+  vec2 gi = floor(g);
+  vec2 off = 0.2 + 0.6 * vec2(hash2(gi), hash2(gi + 17.0));
+  float speck = length(fract(g) - off) * 26.0 - (0.8 + 0.8 * hash2(gi + 3.0));
+  float twinkle = 0.5 + 0.5 * sin(t * 2.0 + hash2(gi) * 30.0);
+  return mix(col, vec3(1.0, 0.85, 0.6), 0.5 * fill(speck) * beam * twinkle * (0.5 + uAudio.z));
+}
+
+float capsule(vec2 q, float w, float h) {
+  q.y = max(abs(q.y) - max(h - w, 0.0) * 0.5, 0.0);
+  return length(q) - w * 0.5;
+}
+float box(vec2 q, vec2 b) {
+  vec2 d = abs(q) - b;
+  return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0);
+}
+// Leaf-shaped counter (two overlapping circles) that opens as "open" rises.
+float leaf(vec2 q, float rl, float open) {
+  float o = rl * (0.86 - 0.16 * open);
+  return max(length(q - vec2(o, 0.0)), length(q + vec2(o, 0.0))) - rl;
+}
+// A bowl: the right half of an ellipse, flat side at q.x = 0.
+float bowl(vec2 q, float rx, float ry) {
+  float e = (length(vec2(q.x / rx, q.y / ry)) - 1.0) * min(rx, ry);
+  return max(e, -q.x);
+}
+
+// Geometric letters in the manner of the Bossa Beyond sleeve, built from round-ended strokes, bowls
+// and leaf-shaped counters. q: from the letter's left edge, y from its middle; about 2w wide, h tall.
+// 0 B, 1 O, 2 S, 3 A, 4 E, 5 Y, 6 N, 7 D
+float glyph(int ch, vec2 q, float w, float h, float open) {
+  float stem = capsule(q - vec2(w * 0.5, 0.0), w, h);
+  float d;
+  if (ch == 0) {
+    vec2 up = vec2(w * 0.5, -h * 0.25);
+    vec2 dn = vec2(w * 0.5, h * 0.25);
+    d = min(stem, min(bowl(q - up, w * 1.4, h * 0.25), bowl(q - dn, w * 1.4, h * 0.25)));
+    d = max(d, -leaf(q - vec2(w * 1.2, -h * 0.25), h * 0.11, open));
+    d = max(d, -leaf(q - vec2(w * 1.2, h * 0.25), h * 0.11, open));
+  } else if (ch == 1) {
+    d = max(capsule(q - vec2(w, 0.0), 2.0 * w, h), -leaf(q - vec2(w, 0.0), h * 0.3, open));
+  } else if (ch == 2) {
+    d = min(bowl(vec2(w - q.x, q.y + h * 0.25), w, h * 0.25), bowl(q - vec2(w, h * 0.25), w, h * 0.25));
+  } else if (ch == 3 || ch == 6) {
+    d = max(capsule(q - vec2(w, h * 0.5), 2.0 * w, 2.0 * h), q.y - h * 0.5);
+    if (ch == 3) {
+      d = max(d, -leaf(q - vec2(w, -h * 0.14), h * 0.2, open));
+      d = max(d, -box(q - vec2(w, h * 0.38), vec2(w * 0.26, h * 0.14)));
+    } else {
+      d = max(d, -box(q - vec2(w, h * 0.22), vec2(w * 0.3, h * 0.3)));
+    }
+  } else if (ch == 4) {
+    float t = w * 0.8;
+    d = min(stem, capsule((q - vec2(w, -h * 0.5 + t * 0.5)).yx, t, 2.0 * w));
+    d = min(d, capsule((q - vec2(w * 0.9, 0.0)).yx, t, 1.8 * w));
+    d = min(d, capsule((q - vec2(w, h * 0.5 - t * 0.5)).yx, t, 2.0 * w));
+  } else if (ch == 5) {
+    float u = max(capsule(q - vec2(w, -h * 0.5), 2.0 * w, h * 1.1), -h * 0.5 - q.y);
+    u = max(u, -box(q - vec2(w, -h * 0.38), vec2(w * 0.26, h * 0.14)));
+    d = min(u, capsule(q - vec2(w, h * 0.26), w, h * 0.48));
+  } else {
+    d = min(stem, max(bowl(q - vec2(w * 0.5, 0.0), w * 1.5, h * 0.5), -leaf(q - vec2(w * 1.25, 0.0), h * 0.24, open)));
+  }
+  return d;
+}
+
+// Bossa Beyond: the station's name set like its sleeve. BOSSA and BEYOND overprinted in orange, blue,
+// magenta, green and navy, grey ghost rows above and below. Each letter stretches with its part of the
+// spectrum; the leaf counters open with the mids.
+vec3 bossa(vec2 p, Pal c, float s) {
+  const vec3 INKS[5] = vec3[5](
+    vec3(0.91, 0.40, 0.17), vec3(0.11, 0.55, 0.82), vec3(0.87, 0.10, 0.42),
+    vec3(0.09, 0.58, 0.31), vec3(0.17, 0.18, 0.42));
+  const int BOSSA[5] = int[5](0, 1, 2, 2, 3);
+  const int BEYOND[6] = int[6](0, 4, 5, 1, 6, 7);
+  float w = clamp(R.x / 12.5, 30.0, 70.0);
+  float pitch = w * 1.7;
+  float h0 = R.y * 0.25;
+  float gapY = R.y * 0.29;
+  float y0 = R.y * 0.115;
+  float row = clamp(floor((p.y - y0) / gapY + 0.5), 0.0, 3.0);
+  bool ghost = row == 0.0 || row == 3.0;
+  bool beyond = row == 0.0 || row == 2.0;
+  int n = beyond ? 6 : 5;
+  float period = float(n) * pitch + w * 1.5;
+  float xi = p.x - R.x * 0.045 + (ghost ? pitch * 1.3 : 0.0);
+  float xw = xi - floor(xi / period) * period;
+  int j = int(floor(xw / pitch));
+  vec3 col = c.bg;
+  for (int k = 0; k < 2; k++) {
+    int idx = j - k;
+    if (idx < 0 || idx >= n) continue;
+    float lx = xw - float(idx) * pitch;
+    float v = spec((p.x - lx + w + uStage.x) / uRes.x);
+    float h = h0 * (0.86 + 0.1 * v + 0.08 * ENERGY) + 6.0 * BOUNCE;
+    float d = glyph(beyond ? BEYOND[idx] : BOSSA[idx], vec2(lx, p.y - (y0 + row * gapY)), w, h, ENERGY);
+    vec3 tint = ghost ? vec3(0.62, 0.6, 0.7) : INKS[(idx + int(row) * 2) % 5];
+    col *= mix(vec3(1.0), tint, (ghost ? 0.2 : 0.3) * fill(d));
+  }
+  return col;
+}
+
+// One palm frond: a curved rib with leaflets cut by slanted gaps.
+float frond(vec2 p, vec2 base, float ang, float len, float wid, float bend) {
+  vec2 q = p - base;
+  vec2 l = vec2(cos(ang) * q.x + sin(ang) * q.y, -sin(ang) * q.x + cos(ang) * q.y);
+  float t = clamp(l.x / len, 0.0, 1.0);
+  float v = l.y - bend * len * t * t;
+  float half_ = wid * sin(3.1416 * t) * (1.0 - 0.3 * t) + 1.5;
+  float d = max(abs(v) - half_, max(-l.x, l.x - len));
+  float pitch = 14.0;
+  float ph = (l.x - abs(v) * 0.9) / pitch;
+  float gap = 1.6 - (0.5 - abs(fract(ph) - 0.5)) * pitch;
+  return abs(v) > 3.0 ? max(d, gap) : d;
+}
+
+// Tiki Time: a tiki bar. A faint bamboo wall, and the shadows of palm fronds swaying in the corners.
+vec3 tiki(vec2 p, Pal c, float s) {
+  float cw = 30.0;
+  float ci = floor(p.x / cw);
+  float cane = abs(p.x - (ci + 0.5) * cw) - (cw * 0.5 - 2.0);
+  float seg = 90.0 + 50.0 * hash1(ci + s * 3.0);
+  float node = (0.5 - abs(fract((p.y + hash1(ci + 7.0) * seg) / seg) - 0.5)) * seg - 1.2;
+  vec3 col = mix(c.bg, c.t1, 0.7 * fill(cane));
+  col = mix(col, c.t2, fill(max(cane, node)));
+  // each frond sways on its own slow swing, faster as the music gets fuller, and dips on the beat
+  float d = frond(p, vec2(-0.05, -0.08) * R, 0.55 + 0.045 * sin(SWAY) + 0.025 * BOUNCE, R.x * 0.62, R.y * 0.13, 0.25);
+  d = min(d, frond(p, vec2(1.06, -0.04) * R, 2.5 - 0.04 * sin(SWAY * 0.8 + 2.0) - 0.02 * BOUNCE, R.x * 0.5, R.y * 0.11, -0.25));
+  d = min(d, frond(p, vec2(-0.06, 1.06) * R, -0.5 + 0.045 * sin(SWAY * 1.1 + 4.0) - 0.025 * BOUNCE, R.x * 0.56, R.y * 0.12, -0.2));
+  return mix(col, mix(c.bg, vec3(0.17, 0.05, 0.04), 0.3), fill(d));
 }
 
 vec3 sheet(int k, vec2 p) {
@@ -170,6 +350,7 @@ vec3 sheet(int k, vec2 p) {
   c.t2 = mix(uBg[k], uInk[k], 0.1 * q);
   c.t3 = mix(uBg[k], uHot[k], 0.2 * q);
   c.hot = uHot[k];
+  c.ink = uInk[k];
   float s = uSeed[k];
   p -= uStage.xy;
   vec3 col = c.bg;
@@ -181,6 +362,9 @@ vec3 sheet(int k, vec2 p) {
     case 4: col = sunset(p, c, s); break;
     case 5: col = zigzag(p, c, s); break;
     case 6: col = vertigo(p, c, s); break;
+    case 7: col = noir(p, c, s); break;
+    case 8: col = bossa(p, c, s); break;
+    case 9: col = tiki(p, c, s); break;
   }
   // quieter beyond the stage, under the list, so its small text stays easy to read
   return mix(c.bg, col, mix(1.0, 0.6, smoothstep(R.x - 20.0, R.x + 140.0, p.x)));
@@ -257,7 +441,7 @@ function mount(canvas: HTMLCanvasElement): () => void {
     }
     gl.useProgram(prog);
     loc = {};
-    for (const n of ["uRes", "uScale", "uTime", "uBg", "uInk", "uHot", "uPat", "uSeed", "uWipe", "uAudio", "uSpin", "uSpec", "uStage"])
+    for (const n of ["uRes", "uScale", "uTime", "uBg", "uInk", "uHot", "uPat", "uSeed", "uWipe", "uAudio", "uSpin", "uMotion", "uSpec", "uStage"])
       loc[n] = gl.getUniformLocation(prog, n);
     gl.bindVertexArray(gl.createVertexArray());
     gl.activeTexture(gl.TEXTURE0);
@@ -289,14 +473,45 @@ function mount(canvas: HTMLCanvasElement): () => void {
   // faster with the energy and every minute or so drifts into the other direction.
   let spin = 0;
   let spinVel = 0;
-  const turn = (dt: number, now: number) => {
+  // Big shapes never follow the raw bands, which flicker. They follow:
+  // - energy: how full the music is, eased over about half a second;
+  // - bounce: a spring that every beat kicks, so shapes dip and settle in time with the music;
+  // - fan turn and sway phase: speeds with inertia, nudged on the beat, never reset.
+  let energy = 0;
+  let bounce = 0;
+  let bounceVel = 0;
+  let beatsSeen = 0;
+  let fan = 0;
+  let fanVel = 0;
+  let sway = 0;
+  const SWAY_WRAP = 20 * Math.PI; // keeps sin(SWAY * 0.8) and sin(SWAY * 1.1) continuous across the wrap
+  const move = (dt: number, now: number) => {
+    const playing = status.peek() === "playing";
+    const full = playing ? Math.min(1, 0.5 * features.low + 0.3 * features.mid + 0.2 * features.high) : 0;
+    energy += (full - energy) * (1 - Math.exp(-dt / 0.5));
     const t = now / 1000;
     const dir = Math.tanh(3 * Math.sin(t * 0.045 + cur.seed * 6.28) + 1.2 * Math.sin(t * 0.11 + 1.3));
-    const energy = Math.min(1, 0.6 * features.low + 0.4 * features.mid + 0.5 * features.kick);
-    const target = status.peek() === "playing" ? dir * (0.12 + 0.3 * energy) : 0;
-    spinVel += (target - spinVel) * Math.min(1, dt * 1.2);
+    if (features.beats !== beatsSeen) {
+      beatsSeen = features.beats;
+      if (playing) {
+        bounceVel += 3.2;
+        fanVel += 0.1;
+        spinVel += 0.05 * Math.sign(dir || 1);
+      }
+    }
+    const w0 = 2 * Math.PI * 1.8;
+    bounceVel += (-w0 * w0 * bounce - 2 * 0.42 * w0 * bounceVel) * dt;
+    bounce += bounceVel * dt;
+    spinVel += ((playing ? dir * (0.12 + 0.3 * energy) : 0) - spinVel) * Math.min(1, dt * 1.2);
     spin = (spin + spinVel * dt) % 1;
+    fanVel += ((playing ? 0.14 + 0.4 * energy : 0) - fanVel) * Math.min(1, dt * 0.9);
+    fan = (fan + fanVel * dt) % 1;
+    sway = (sway + dt * (playing ? 0.5 + 1.1 * energy : 0.25)) % SWAY_WRAP;
   };
+  if (import.meta.env.DEV)
+    (window as unknown as { __motion: () => object }).__motion = () => ({ energy, bounce, fan, sway, spin, beats: features.beats });
+  const moving = () =>
+    Math.abs(spinVel) > 0.002 || fanVel > 0.002 || energy > 0.002 || Math.abs(bounce) + Math.abs(bounceVel) > 0.002;
 
   function sendTheme() {
     gl!.uniform3fv(loc.uBg, [...rgb(prev.bg), ...rgb(cur.bg)]);
@@ -316,11 +531,10 @@ function mount(canvas: HTMLCanvasElement): () => void {
     canvas.height = Math.max(1, Math.round(h * scale));
     gl.viewport(0, 0, canvas.width, canvas.height);
     // Desktop: the sticky block on the left. Phone (block scrolls with the page): the whole screen.
+    // On big screens the block is a centred frame, so the stage keeps its offset too.
     const block = document.querySelector<HTMLElement>(".block");
-    stage =
-      block && getComputedStyle(block).position === "sticky"
-        ? [0, 0, block.getBoundingClientRect().width, h]
-        : [0, 0, w, h];
+    const b = block?.getBoundingClientRect();
+    stage = b && getComputedStyle(block!).position === "sticky" ? [b.x, b.y, b.width, b.height] : [0, 0, w, h];
   };
 
   /** Draws one frame; true while the slide-in is still running. */
@@ -333,6 +547,7 @@ function mount(canvas: HTMLCanvasElement): () => void {
     gl.uniform1f(loc.uWipe, ease(progress));
     gl.uniform4f(loc.uAudio, features.low, features.mid, features.high, features.kick);
     gl.uniform1f(loc.uSpin, spin);
+    gl.uniform4f(loc.uMotion, energy, bounce, fan, sway);
     for (let i = 0; i < BANDS; i++) specBytes[i] = Math.round(features.spec[i] * 255);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, BANDS, 1, gl.RED, gl.UNSIGNED_BYTE, specBytes);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
@@ -346,11 +561,11 @@ function mount(canvas: HTMLCanvasElement): () => void {
     last = now;
     if (!reduced.matches) {
       features.update(dt, now);
-      turn(dt, now);
+      move(dt, now);
     }
     const st = status.peek();
     const live =
-      !reduced.matches && (st === "playing" || st === "connecting" || !features.settled || Math.abs(spinVel) > 0.002);
+      !reduced.matches && (st === "playing" || st === "connecting" || !features.settled || moving());
     let sliding = now - wipeFrom < WIPE_MS && !reduced.matches;
     if (now - lastDraw >= FRAME_MS || !(live || sliding)) {
       sliding = draw(now);

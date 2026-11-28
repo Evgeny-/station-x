@@ -108,10 +108,6 @@ export function StationsPanel() {
           )}
         </>
       )}
-      <p class="foot">
-        Streams from SomaFM, LuxuriaMusic, Lounge Radio, Sovietwave, laut.fm and Live365. Track names and
-        covers are looked up live; nothing is downloaded. Likes, saved tracks and history stay in this browser.
-      </p>
     </>
   );
 }

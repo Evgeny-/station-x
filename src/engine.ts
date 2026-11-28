@@ -82,7 +82,8 @@ function ensureGraph() {
     const source = ctx.createMediaElementSource(fx);
     analyserNode = ctx.createAnalyser();
     analyserNode.fftSize = 2048;
-    analyserNode.smoothingTimeConstant = 0.82;
+    // Light smoothing keeps kick drums sharp enough to detect; the backdrop smooths for display itself.
+    analyserNode.smoothingTimeConstant = 0.5;
     gain = ctx.createGain();
     source.connect(analyserNode).connect(gain).connect(ctx.destination);
     fx.volume = 1; // the gain node carries the volume now

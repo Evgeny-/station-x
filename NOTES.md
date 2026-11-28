@@ -84,3 +84,15 @@ All have HTTPS streams and CORS-open now-playing:
   flip halfway. No WebGL 2 → plain block colour. Reduced motion → static.
 - Logos in `public/logos/`: Lounge Radio's and LuxuriaMusic's own icons; Sovietwave's square logo is
   composed from its official "Советская волна" wordmark over a striped sun like the one in its icon.
+
+## Station scenes, motion, logo (28 Nov 2026)
+
+- Three stations got scenes of their own instead of the shared patterns: Secret Agent (smoke and light
+  through venetian blinds, dust in the rays), Bossa Beyond (BOSSA / BEYOND set in sleeve-style
+  overprinted letters), Tiki Time (bamboo wall, palm-frond shadows).
+- Big shapes no longer follow raw bands. They follow a slow energy level (~0.5 s), a spring kicked on
+  every beat, and speeds with inertia; beats are found by bass spectral flux (analyser smoothing 0.5).
+- Large screens: the poster is capped at 1640 x 1040 px and centred; the backdrop still fills the screen.
+- Logo: two crossed paper strips, "X marks the spot". `src/favicon.ts` redraws the favicon in the
+  station's colours; while playing, a beacon blinks where the strips cross; paused, the tile goes to ink.
+  States sheet: mockups/logo.html.
