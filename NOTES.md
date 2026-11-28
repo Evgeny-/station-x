@@ -45,3 +45,15 @@ Conclusion: everything except Luxuria's track title works from a purely static p
 Luxuria needs one tiny proxy (nginx `location` on the host that serves the page, or a
 free Cloudflare Worker). History and favourites fit in localStorage; a server is only
 needed for cross-device sync.
+
+## More spy-jazz stations (added 28 Nov 2026)
+
+All have HTTPS streams and CORS-open now-playing:
+- Featured: Interstellar Espionage (Live365 a70080), Cinemaitaliano (laut.fm), WJST Jet Set Radio
+  (Live365 a25017, 320 MP3/AAC), Soft Lounge Cinema (laut.fm).
+- Under "more": laut.fm 007, Exotica, Cocktail Radio, Surf; Hawaiian Hi-Fi (Live365 a52179); Cinemix.
+- APIs: `https://api.laut.fm/station/<slug>/current_song`, `https://api.live365.com/station/<mount>`
+  (`current-track` incl. art).
+- Considered, left out: FIP (eclectic), WALM Classic Vinyl HD (crooner lounge), Live365 a04394/a41788
+  (streams 401).
+- SomaFM blocks the Claude app's browser pane (user agent) and Referers from localhost/*.pages.dev.

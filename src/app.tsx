@@ -127,7 +127,7 @@ function StationsView() {
       {more.length > 0 && (
         <section>
           <button class="more-toggle" onClick={() => (showMore.value = !showMore.value)} aria-expanded={showMore.value}>
-            {showMore.value ? "Hide" : "Show"} {more.length} more SomaFM stations
+            {showMore.value ? "Hide" : "Show"} {more.length} more stations
           </button>
           {showMore.value && <ul class="station-list">{more.map((s) => <StationRow key={s.id} st={s} />)}</ul>}
         </section>

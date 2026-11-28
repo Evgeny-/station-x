@@ -68,6 +68,25 @@ export async function fetchNowPlaying(station: Station, signal: AbortSignal): Pr
       const src = sources.find((s) => s.listenurl.endsWith(m.mount)) ?? sources[0];
       return src?.title ? splitTitle(src.title) : null;
     }
+    case "laut": {
+      const d = await json<{ title: string; album?: string; artist?: { name: string } }>(
+        `https://api.laut.fm/station/${m.slug}/current_song`,
+        signal,
+      );
+      return d.title ? { artist: d.artist?.name ?? "", title: d.title, album: d.album || undefined } : null;
+    }
+    case "live365": {
+      const d = await json<{ "current-track"?: { title: string; artist: string; art?: string } }>(
+        `https://api.live365.com/station/${m.mount}`,
+        signal,
+      );
+      const c = d["current-track"];
+      if (!c?.title) return null;
+      // Live365 packs "Artist // Album (year)" into artist on some stations.
+      const [artist, album] = c.artist.split(" // ");
+      const art = c.art && !c.art.includes("default") ? c.art : undefined;
+      return { artist: artist.trim(), title: c.title, album: album?.trim(), cover: art };
+    }
     case "proxy": {
       const res = await fetch(`/api/np/${m.key}`, { signal, cache: "no-store" });
       if (!res.ok) return null;
