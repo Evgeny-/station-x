@@ -204,8 +204,9 @@ float fbm(vec2 p) {
 
 // Secret Agent: a dark room at night. Smoke hangs in the air and curls slowly upward; light falls
 // through venetian blinds as long rays that drift like the lamps of passing cars, and specks of
-// dust glint in them. On the beat the lamp outside flares into the corner, the rays pulse gently and
-// the dust glints; the smoke thickens with the bass and surges on each beat (speeds up, never jumps).
+// dust glint in them. Each gap between the slats opens with its own stretch of the spectrum; the light
+// itself barely changes colour (a slight warmth on the beat), the dust glints on the beat and the smoke
+// thickens with the bass and surges on each beat (speeds up, never jumps).
 vec3 noir(vec2 p, Pal c, float s) {
   float t = uTime;
   vec2 q = p / R.y * 2.4;
@@ -220,16 +221,20 @@ vec3 noir(vec2 p, Pal c, float s) {
   vec2 d = p - vec2(R.x * 1.02, R.y * 0.02);
   float along = dot(d, dir);
   float across = dot(d, vec2(-dir.y, dir.x));
-  float open = 0.27 + 0.14 * ENERGY;
+  // each gap between the slats is one stretch of the spectrum, lows at the top edge of the beam and
+  // highs at the bottom: it opens wider as its frequencies play, like the bars of a level meter
+  float k = floor(across / 30.0);
+  float pos = clamp(((k + 0.5) * 30.0 + R.y * 0.39) / (R.y * 0.68), 0.0, 1.0);
+  float open = 0.12 + 0.12 * ENERGY + 0.5 * spec(0.04 + 0.8 * pos);
   float slat = smoothstep(open * 0.5 + 0.08, open * 0.5 - 0.08, abs(fract(across / 30.0) - 0.5));
   float band = smoothstep(R.y * 0.34, R.y * 0.26, abs(across + R.y * 0.05));
   float reach = smoothstep(-20.0, 60.0, along) * (1.0 - smoothstep(R.y * 0.6, R.y * 1.5, along));
   float beam = slat * band * reach;
   // the light pulses gently on the beat and rises a little as the music builds
-  col = mix(col, vec3(0.98, 0.66, 0.26), 0.2 * beam * (0.25 + 0.75 * smoke) * (0.65 + 0.3 * SWELL + 0.8 * PULSE));
+  col = mix(col, vec3(0.98, 0.66, 0.26), 0.2 * beam * (0.25 + 0.75 * smoke) * (0.85 + 0.25 * PULSE));
   // the lamp outside the window glows into the room along the rays and flares on the beat
   float lamp = exp(-length(p - vec2(R.x * 0.86, R.y * 0.16)) / (R.y * 0.42));
-  col = mix(col, vec3(1.0, 0.7, 0.3), lamp * (0.08 + 0.24 * PULSE));
+  col = mix(col, vec3(1.0, 0.7, 0.3), lamp * (0.08 + 0.08 * PULSE));
   // dust drifting up through the light
   vec2 g = (p + vec2(0.0, t * 6.0)) / 26.0;
   vec2 gi = floor(g);
