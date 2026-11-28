@@ -57,3 +57,14 @@ All have HTTPS streams and CORS-open now-playing:
 - Considered, left out: FIP (eclectic), WALM Classic Vinyl HD (crooner lounge), Live365 a04394/a41788
   (streams 401).
 - SomaFM blocks the Claude app's browser pane (user agent) and Referers from localhost/*.pages.dev.
+
+## Design and playback notes (28 Nov 2026)
+
+- Design: direction 2a "Charade" (mockups/2a-listening-post.html), name "Listening Post".
+- Every stream sends CORS headers, so audio runs through Web Audio: `fx` element → analyser → gain.
+  The Charade waves follow lows / mids / highs. A stream that stops sending CORS is retried on a
+  plain element (no visuals) every other attempt. iOS skips Web Audio (it would stop playback when
+  the screen locks). Volume is a GainNode on the fx path.
+- Now-playing geometry is fixed (cover square, title box, one-line byline), so switching tracks or
+  stations moves nothing. Lost-signal alert overlays instead of pushing content.
+- Liked stations float to the top (FLIP animation); the spy-jazz additions sit after the original list.

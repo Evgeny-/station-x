@@ -20,6 +20,8 @@ export const favStations = signal<string[]>(load(FAV_STATIONS, []));
 export const favTracks = signal<SavedTrack[]>(load(FAV_TRACKS, []));
 export const history = signal<SavedTrack[]>(load(HISTORY, []));
 export const nowPlaying = signal<Track | null>(null);
+/** True from a station change until its first now-playing answer (or failure) arrives. */
+export const metaLoading = signal(false);
 
 export function toggleFavStation(id: string) {
   const cur = favStations.value;
@@ -79,6 +81,7 @@ async function poll() {
   try {
     const t = await fetchNowPlaying(st, ctrl.signal);
     if (station.value !== st) return;
+    metaLoading.value = false;
     if (!t) {
       nowPlaying.value = null;
       return;
@@ -95,8 +98,9 @@ async function poll() {
         if (status.value === "playing") record(nowPlaying.value);
       }
     }
-  } catch {
-    /* keep the last known track */
+  } catch (err) {
+    // Keep the last known track; a superseded request is not a failure.
+    if ((err as DOMException).name !== "AbortError" && station.value === st) metaLoading.value = false;
   }
 }
 
@@ -107,6 +111,7 @@ effect(() => {
   if (st?.id !== polledStation) {
     polledStation = st?.id ?? null;
     nowPlaying.value = null;
+    metaLoading.value = !!st;
   }
   if (!st) return;
   // Show what's on even before pressing play, then keep polling while on air.

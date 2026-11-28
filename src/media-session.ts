@@ -30,6 +30,6 @@ export function setupMediaSession() {
   effect(() => {
     const t = nowPlaying.value;
     const st = station.value;
-    document.title = isOn.value && st ? `${t?.title ? `${t.title} · ` : ""}${st.name}` : "Radio";
+    document.title = isOn.value && st ? `${t?.title ? `${t.title} · ` : ""}${st.name}` : "Listening Post";
   });
 }

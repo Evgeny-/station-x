@@ -26,6 +26,8 @@ export interface Station {
   /** Best first. */
   streams: StreamOption[];
   meta: MetaSource;
+  /** Drawn instead of artwork for stations that publish no logo. */
+  mark?: { text: string; shape: "circle" | "tri" | "star" };
   /** Shown in the main list; the rest sit under "More". */
   featured: boolean;
   listeners?: number;
@@ -76,6 +78,7 @@ export const STATIC_STATIONS: Station[] = [
       { url: "https://cc181.cir.st/LUXOMP3", codec: "mp3", kbps: 64 },
     ],
     meta: { kind: "proxy", key: "luxuria" },
+    mark: { text: "Lux", shape: "circle" },
     featured: true,
   },
   {
@@ -94,6 +97,7 @@ export const STATIC_STATIONS: Station[] = [
       url: "https://de1.streamhosting.ch/status-json.xsl",
       mount: "/lounge128.mp3",
     },
+    mark: { text: "LR", shape: "tri" },
     featured: true,
   },
   {
@@ -108,6 +112,7 @@ export const STATIC_STATIONS: Station[] = [
       { url: "https://station.waveradio.org/soviet.mp3", codec: "mp3", kbps: 128 },
     ],
     meta: { kind: "waveradio", station: "soviet" },
+    mark: { text: "SW", shape: "star" },
     featured: true,
   },
   {
@@ -227,6 +232,7 @@ export const STATIC_STATIONS: Station[] = [
     homepage: "https://kathy.torontocast.com:1825/",
     streams: [{ url: "https://kathy.torontocast.com:1825/stream", codec: "mp3", kbps: 128 }],
     meta: { kind: "icecast", url: "https://kathy.torontocast.com:1825/status-json.xsl", mount: "/stream" },
+    mark: { text: "CM", shape: "circle" },
     featured: false,
   },
 ];
@@ -291,21 +297,23 @@ export async function loadSoma(): Promise<Station[]> {
 }
 
 const FEATURED_ORDER = [
+  // The stations from the original brief…
   "soma:secretagent",
-  "live365:a70080",
   "luxuria",
-  "laut:cinemaitaliano",
   "soma:illstreet",
   "soma:tikitime",
-  "live365:a25017",
   "lounge",
-  "laut:soft-lounge-cinema",
   "soma:bossa",
   "soma:groovesalad",
   "soma:groovesalad2",
   "soma:gsclassic",
   "soma:defcon",
   "sovietwave",
+  // …then the spy-jazz finds from 28 Nov 2026.
+  "live365:a70080",
+  "laut:cinemaitaliano",
+  "live365:a25017",
+  "laut:soft-lounge-cinema",
 ];
 
 export function sortFeatured(list: Station[]): Station[] {

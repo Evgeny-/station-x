@@ -46,10 +46,71 @@ function persist() {
   } satisfies Settings);
 }
 
-const audio = new Audio();
-audio.preload = "none";
-audio.volume = settings.volume;
-audio.muted = settings.muted;
+/*
+ * Two elements. `fx` asks for CORS so its sound can be analysed for the waves; every station
+ * checked on 28 Nov 2026 allows it. `plain` is the fallback for a stream that stops sending CORS:
+ * through the analyser such a stream would be silent, so it plays here without visuals.
+ */
+const fx = new Audio();
+fx.crossOrigin = "anonymous";
+const plain = new Audio();
+for (const el of [fx, plain]) {
+  el.preload = "none";
+  el.volume = settings.volume;
+  el.muted = settings.muted;
+}
+let audio = fx;
+/** Stations that played only without CORS this session. */
+const noCors = new Set<string>();
+/** Stations that played through `fx` this session. */
+const fxWorked = new Set<string>();
+
+// Web Audio graph: fx → analyser → gain → speakers. Built on the first click (autoplay rules).
+let ctx: AudioContext | null = null;
+let gain: GainNode | null = null;
+let analyserNode: AnalyserNode | null = null;
+/** iOS suspends Web Audio when the screen locks, which would stop the radio: skip the graph there. */
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+function ensureGraph() {
+  if (ctx || isIOS) {
+    ctx?.resume().catch(() => {});
+    return;
+  }
+  try {
+    ctx = new AudioContext();
+    const source = ctx.createMediaElementSource(fx);
+    analyserNode = ctx.createAnalyser();
+    analyserNode.fftSize = 2048;
+    analyserNode.smoothingTimeConstant = 0.82;
+    gain = ctx.createGain();
+    source.connect(analyserNode).connect(gain).connect(ctx.destination);
+    fx.volume = 1; // the gain node carries the volume now
+    applyVolume();
+  } catch {
+    ctx = null; // no Web Audio: fx plays directly, the waves fall back to drifting
+  }
+}
+
+/** The analyser while the sound actually flows through it, else null. */
+export function getAnalyser(): AnalyserNode | null {
+  return analyserNode && audio === fx && ctx?.state === "running" ? analyserNode : null;
+}
+
+function applyVolume() {
+  const v = volume.value;
+  const m = muted.value;
+  plain.volume = v;
+  plain.muted = m;
+  if (gain && ctx) {
+    fx.volume = 1;
+    fx.muted = false;
+    gain.gain.setTargetAtTime(m ? 0 : v, ctx.currentTime, 0.03);
+  } else {
+    fx.volume = v;
+    fx.muted = m;
+  }
+}
 
 let active = false; // we want sound
 let attempt = 0;
@@ -92,7 +153,17 @@ async function connect() {
   if (attempt === 0 || !mirrors.length) mirrors = await resolve(s);
   if (!active || station.value !== st) return;
 
-  const base = mirrors[attempt % mirrors.length];
+  // A station that has not yet played through fx gets every other retry on the plain element,
+  // in case its CORS headers are what fails.
+  const usePlain = noCors.has(st.id) || (attempt % 2 === 1 && !fxWorked.has(st.id));
+  const el = usePlain ? plain : fx;
+  if (el !== audio) {
+    clearSrc();
+    audio.pause();
+    audio = el;
+  }
+
+  const base = mirrors[Math.floor(attempt / 2) % mirrors.length];
   const url = attempt === 0 ? base : `${base}${base.includes("?") ? "&" : "?"}r=${Date.now()}`;
   status.value = outageStart ? "reconnecting" : "connecting";
   connectStarted = Date.now();
@@ -119,6 +190,7 @@ function scheduleReconnect() {
   if (now - outageStart >= GIVE_UP_MS) return giveUp();
   attempt += 1;
   const delay = Math.min(1000 * 2 ** (attempt - 1), 10_000);
+  giveUpIn.value = Math.ceil((GIVE_UP_MS - (now - outageStart)) / 1000);
   status.value = "reconnecting";
   clearSrc();
   retryIn.value = Math.ceil(delay / 1000);
@@ -162,23 +234,25 @@ function notify(text: string) {
   }
 }
 
-const isCurrent = () => active && expectedSrc !== "" && audio.src === expectedSrc;
+const isCurrent = (el: HTMLAudioElement) =>
+  active && el === audio && expectedSrc !== "" && el.src === expectedSrc;
 
-audio.addEventListener("playing", () => {
-  if (!isCurrent()) return;
-  status.value = "playing";
-  outageStart = null;
-  attempt = 0;
-  failure.value = null;
-  lastClockAt = Date.now();
-});
-for (const ev of ["error", "ended", "stalled"] as const) {
-  audio.addEventListener(ev, () => {
-    if (!isCurrent()) return;
-    // "stalled" fires harmlessly during buffering; the watchdog decides.
-    if (ev === "stalled") return;
-    scheduleReconnect();
+for (const el of [fx, plain]) {
+  el.addEventListener("playing", () => {
+    if (!isCurrent(el)) return;
+    const id = station.value?.id;
+    if (id) (el === fx ? fxWorked : noCors).add(id);
+    status.value = "playing";
+    outageStart = null;
+    attempt = 0;
+    failure.value = null;
+    lastClockAt = Date.now();
   });
+  for (const ev of ["error", "ended"] as const) {
+    el.addEventListener(ev, () => {
+      if (isCurrent(el)) scheduleReconnect();
+    });
+  }
 }
 
 // Watchdog: catches silent stalls that raise no event, and counts down the UI timers.
@@ -215,6 +289,7 @@ window.addEventListener("online", () => {
 
 export function play(st: Station) {
   if (station.value?.id === st.id && isOn.value) return;
+  ensureGraph();
   station.value = st;
   failure.value = null;
   active = true;
@@ -252,14 +327,14 @@ export function setQuality(q: Quality) {
 
 export function setVolume(v: number) {
   volume.value = Math.min(1, Math.max(0, v));
-  audio.volume = volume.value;
-  if (volume.value > 0 && muted.value) setMuted(false);
+  if (volume.value > 0 && muted.value) muted.value = false;
+  applyVolume();
   persist();
 }
 
 export function setMuted(m: boolean) {
   muted.value = m;
-  audio.muted = m;
+  applyVolume();
   persist();
 }
 
@@ -271,5 +346,12 @@ export function askNotifications() {
 
 // Dev-only handle for testing failure recovery from the console.
 if (import.meta.env.DEV) {
-  (window as unknown as { __radio: unknown }).__radio = { audio, status, station };
+  (window as unknown as { __radio: unknown }).__radio = {
+    get audio() {
+      return audio;
+    },
+    status,
+    station,
+    getAnalyser,
+  };
 }
