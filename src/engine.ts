@@ -51,12 +51,18 @@ function persist() {
  * checked on 28 Nov 2026 allows it. `plain` is the fallback for a stream that stops sending CORS:
  * through the analyser such a stream would be silent, so it plays here without visuals.
  */
+/**
+ * The volume control's position (0..1) as a gain. Ears hear loudness in ratios, so each of the seven
+ * strips halves it (-6 dB): the top strip is full volume, the lowest 1/64 of it.
+ */
+const loudness = (v: number) => (v <= 0 ? 0 : Math.pow(2, -(1 - v) * 7));
+
 const fx = new Audio();
 fx.crossOrigin = "anonymous";
 const plain = new Audio();
 for (const el of [fx, plain]) {
   el.preload = "none";
-  el.volume = settings.volume;
+  el.volume = loudness(settings.volume);
   el.muted = settings.muted;
 }
 let audio = fx;
@@ -99,7 +105,7 @@ export function getAnalyser(): AnalyserNode | null {
 }
 
 function applyVolume() {
-  const v = volume.value;
+  const v = loudness(volume.value);
   const m = muted.value;
   plain.volume = v;
   plain.muted = m;
