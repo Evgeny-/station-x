@@ -17,14 +17,22 @@ import { QualityPicker, STATUS_LABEL } from "./now";
 
 const STEPS = 7;
 
-/** Seven paper strips of increasing length; also a keyboard slider and a wheel target. */
+/**
+ * Seven paper strips of increasing length. The whole box is one hit area: click or drag anywhere
+ * (gaps included) and the height of the pointer sets the level; also arrow keys and the wheel.
+ */
 function Volume() {
   const level = muted.value ? 0 : Math.round(volume.value * STEPS);
   const set = (n: number) => setVolume(Math.max(0, Math.min(STEPS, n)) / STEPS);
+  const fromPointer = (el: HTMLElement, y: number) => {
+    const r = el.getBoundingClientRect();
+    // Bottom edge = 0, each strip owns an equal slice above it.
+    set(Math.ceil(((r.bottom - y) / r.height) * STEPS));
+  };
   return (
     <div class="vol">
       <button class="label vol-label" onClick={() => setMuted(!muted.value)} aria-pressed={muted.value}>
-        {muted.value ? "Muted" : "Volume"}
+        <span>{muted.value ? "Muted" : "Volume"}</span>
       </button>
       <div
         class="volume"
@@ -34,6 +42,15 @@ function Volume() {
         aria-valuemin={0}
         aria-valuemax={STEPS}
         aria-valuenow={level}
+        onPointerDown={(e) => {
+          const el = e.currentTarget as HTMLElement;
+          el.setPointerCapture(e.pointerId);
+          fromPointer(el, e.clientY);
+        }}
+        onPointerMove={(e) => {
+          const el = e.currentTarget as HTMLElement;
+          if (el.hasPointerCapture(e.pointerId)) fromPointer(el, e.clientY);
+        }}
         onKeyDown={(e) => {
           if (e.key === "ArrowUp" || e.key === "ArrowRight") set(level + 1);
           else if (e.key === "ArrowDown" || e.key === "ArrowLeft") set(level - 1);
@@ -46,13 +63,7 @@ function Volume() {
         }}
       >
         {Array.from({ length: STEPS }, (_, i) => (
-          <button
-            tabIndex={-1}
-            class={i < level ? "on" : ""}
-            style={{ width: `${16 + i * 6}px` }}
-            aria-label={`Volume ${i + 1} of ${STEPS}`}
-            onClick={() => set(level === i + 1 ? i : i + 1)}
-          />
+          <span class={i < level ? "on" : ""} style={{ width: `${16 + i * 6}px` }} />
         ))}
       </div>
     </div>

@@ -15,8 +15,7 @@ import {
 } from "../library";
 import { searchLinks } from "../links";
 import { isStationId } from "../meta";
-import { pickStream, streamLabel, type Station } from "../stations";
-import { quality } from "../engine";
+import type { Station } from "../stations";
 import { useFlip } from "./flip";
 import { Arrow, Star, StationArt } from "./icons";
 
@@ -33,8 +32,6 @@ function nowLine(st: Station): string {
 function StationRow({ st, n, compact = false }: { st: Station; n: number; compact?: boolean }) {
   const current = station.value?.id === st.id;
   const fav = favStations.value.includes(st.id);
-  const meta = [st.network, streamLabel(pickStream(st, quality.value))];
-  if (st.listeners) meta.push(`${st.listeners.toLocaleString("en")} listening`);
   return (
     <li class={`st ${current ? "is-current" : ""} ${current && isOn.value ? "is-on" : ""}`} data-key={st.id}>
       <span class="num">{String(n).padStart(2, "0")}</span>
@@ -54,7 +51,6 @@ function StationRow({ st, n, compact = false }: { st: Station; n: number; compac
           <Arrow />
         </span>
         {!compact && <span class="st-now">{nowLine(st)}</span>}
-        {!compact && <span class="st-meta label">{meta.join(" · ")}</span>}
       </span>
       <button
         class="star"

@@ -68,3 +68,17 @@ All have HTTPS streams and CORS-open now-playing:
 - Now-playing geometry is fixed (cover square, title box, one-line byline), so switching tracks or
   stations moves nothing. Lost-signal alert overlays instead of pushing content.
 - Liked stations float to the top (FLIP animation); the spy-jazz additions sit after the original list.
+
+## Station sheets and the backdrop (28 Nov 2026)
+
+- Each station has its own sheet in `src/themes.ts`: block colour, ink (black on light sheets, cream on dark),
+  accent, and one of seven shader patterns (Charade waves, speaker-cone rings, paper strips, halftone,
+  striped sun, op-art zigzag, Vertigo spiral). The station list is a tint (light) or shade (dark) of the
+  same colour. Unthemed stations get one of eight spare sheets by id hash.
+- The waves band is gone; `src/ui/backdrop.tsx` draws the pattern behind the block with WebGL 2, in tones a
+  few percent towards the ink so text stays readable. Nothing scrolls: shapes swell and ripple in place
+  with lows, mids, highs and beats (`src/features.ts`, per-band automatic gain). The spiral turns with
+  inertia and drifts between directions. A new station slides in as a fresh sheet (900 ms); text colours
+  flip halfway. No WebGL 2 → plain block colour. Reduced motion → static.
+- Logos in `public/logos/`: Lounge Radio's and LuxuriaMusic's own icons; Sovietwave's square logo is
+  composed from its official "Советская волна" wordmark over a striped sun like the one in its icon.

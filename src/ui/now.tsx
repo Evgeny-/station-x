@@ -11,10 +11,9 @@ import {
 import { isFavTrack, metaLoading, nowPlaying, toggleFavTrack } from "../library";
 import { searchLinks } from "../links";
 import { isStationId } from "../meta";
-import { pickStream, QUALITY_LABEL, streamLabel, type Quality } from "../stations";
+import { pickStream, QUALITY_LABEL, qualityOptions, streamLabel } from "../stations";
 import { Arrow, Star, StationArt } from "./icons";
 import { FittedTitle, splitTitle } from "./title";
-import { Waves } from "./waves";
 
 export const STATUS_LABEL: Record<string, string> = {
   idle: "Off air",
@@ -59,14 +58,20 @@ function Alert() {
   return null;
 }
 
+/** Only distinct streams; hidden when a station has a single one (its bitrate is in the status line). */
 export function QualityPicker({ class: cls }: { class: string }) {
   const st = station.value;
+  if (!st) return null;
+  const options = qualityOptions(st);
+  if (options.length < 2) return null;
+  // The chosen level may fall back to a stream another level also uses (Medium → Max on Lounge Radio).
+  const active = pickStream(st, quality.value).url;
   return (
     <div class={`${cls} label`} role="group" aria-label="Stream quality">
-      {(Object.keys(QUALITY_LABEL) as Quality[]).map((q) => (
-        <button aria-pressed={quality.value === q} onClick={() => setQuality(q)}>
-          {QUALITY_LABEL[q]}
-          {st && <small>{streamLabel(pickStream(st, q))}</small>}
+      {options.map((o) => (
+        <button aria-pressed={o.stream.url === active} onClick={() => setQuality(o.quality)}>
+          {QUALITY_LABEL[o.quality]}
+          <small>{streamLabel(o.stream)}</small>
         </button>
       ))}
     </div>
@@ -123,7 +128,6 @@ export function Now() {
         {second && <span class="album redact">{second}</span>}
       </p>
       <QualityPicker class="m-quality" />
-      <Waves />
       <div class="actions" style={{ visibility: known ? "visible" : "hidden" }}>
         <button
           class="save label"

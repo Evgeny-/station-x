@@ -11,6 +11,5 @@ export function searchLinks(t: Track): OutLink[] {
     { label: "YouTube", href: `https://www.youtube.com/results?search_query=${q}` },
     { label: "YT Music", href: `https://music.youtube.com/search?q=${q}` },
     { label: "Spotify", href: `https://open.spotify.com/search/${q}` },
-    { label: "Discogs", href: `https://www.discogs.com/search/?q=${q}&type=all` },
   ];
 }

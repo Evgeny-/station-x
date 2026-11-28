@@ -22,18 +22,6 @@ export function Arrow() {
   );
 }
 
-/** Three waves cut out of one black sheet. */
-export function Wordmark() {
-  return (
-    <svg class="wordmark-mark" viewBox="0 0 38 30" aria-hidden="true">
-      <path
-        fill-rule="evenodd"
-        d="M0 0H38V30H0Z M4 9c3.5-4 6.5-4 10 0s6.5 4 10 0 6.5-4 10 0v3c-3.5-4-6.5-4-10 0s-6.5 4-10 0-6.5-4-10 0Z M4 19c3.5-4 6.5-4 10 0s6.5 4 10 0 6.5-4 10 0v2.5c-3.5-4-6.5-4-10 0s-6.5 4-10 0-6.5-4-10 0Z"
-      />
-    </svg>
-  );
-}
-
 /** Play/pause: a black rectangle with the glyph cut out of it. */
 export function PlayShape({ on }: { on: boolean }) {
   const glyph = on ? "M30 17H38V45H30Z M46 17H54V45H46Z" : "M34 17L58 31L34 45Z";

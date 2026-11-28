@@ -42,11 +42,34 @@ export const QUALITY_LABEL: Record<Quality, string> = {
   low: "Low",
 };
 
+/** The stream a quality level plays: never a heavier or same-size-but-worse one than needed. */
 export function pickStream(station: Station, quality: Quality): StreamOption {
+  const options = qualityOptions(station);
+  const exact = options.find((o) => o.quality === quality);
+  if (exact) return exact.stream;
+  return quality === "low" ? options[options.length - 1].stream : options[0].stream;
+}
+
+function rawPick(station: Station, quality: Quality): StreamOption {
   const s = station.streams;
   if (quality === "max" || s.length === 1) return s[0];
   if (quality === "low") return s[s.length - 1];
   return s[Math.floor((s.length - 1) / 2)];
+}
+
+/**
+ * The quality levels that lead to genuinely lighter streams, e.g. Lounge Radio has Max and Low only.
+ * One entry means there is nothing to choose.
+ */
+export function qualityOptions(station: Station): { quality: Quality; stream: StreamOption }[] {
+  const out: { quality: Quality; stream: StreamOption }[] = [];
+  for (const q of ["max", "mid", "low"] as Quality[]) {
+    const stream = rawPick(station, q);
+    // A step down only counts if it saves data: 64 AAC+ → 64 MP3 is a worse stream, not a lighter one.
+    const last = out.at(-1);
+    if (!last || stream.kbps < last.stream.kbps) out.push({ quality: q, stream });
+  }
+  return out;
 }
 
 export function streamLabel(s: StreamOption): string {
@@ -65,6 +88,10 @@ const FEATURED_SOMA = [
   "defcon",
 ];
 
+/** Logos kept in public/logos: the stations' own, so they load without hotlinking (Sovietwave's square
+ * version is composed from its official wordmark). */
+const logo = (file: string) => `${import.meta.env.BASE_URL}logos/${file}`;
+
 export const STATIC_STATIONS: Station[] = [
   {
     id: "luxuria",
@@ -78,7 +105,7 @@ export const STATIC_STATIONS: Station[] = [
       { url: "https://cc181.cir.st/LUXOMP3", codec: "mp3", kbps: 64 },
     ],
     meta: { kind: "proxy", key: "luxuria" },
-    mark: { text: "Lux", shape: "circle" },
+    image: logo("luxuria.png"),
     featured: true,
   },
   {
@@ -97,7 +124,7 @@ export const STATIC_STATIONS: Station[] = [
       url: "https://de1.streamhosting.ch/status-json.xsl",
       mount: "/lounge128.mp3",
     },
-    mark: { text: "LR", shape: "tri" },
+    image: logo("lounge-radio.png"),
     featured: true,
   },
   {
@@ -112,7 +139,7 @@ export const STATIC_STATIONS: Station[] = [
       { url: "https://station.waveradio.org/soviet.mp3", codec: "mp3", kbps: 128 },
     ],
     meta: { kind: "waveradio", station: "soviet" },
-    mark: { text: "SW", shape: "star" },
+    image: logo("sovietwave.svg"),
     featured: true,
   },
   {
@@ -297,19 +324,19 @@ export async function loadSoma(): Promise<Station[]> {
 }
 
 const FEATURED_ORDER = [
-  // The stations from the original brief…
+  // The stations from the original brief, in the order asked for on 28 Nov 2026…
   "soma:secretagent",
-  "luxuria",
-  "soma:illstreet",
-  "soma:tikitime",
   "lounge",
-  "soma:bossa",
   "soma:groovesalad",
+  "soma:defcon",
+  "soma:bossa",
+  "luxuria",
+  "soma:tikitime",
   "soma:groovesalad2",
   "soma:gsclassic",
-  "soma:defcon",
   "sovietwave",
-  // …then the spy-jazz finds from 28 Nov 2026.
+  "soma:illstreet",
+  // …then the spy-jazz finds.
   "live365:a70080",
   "laut:cinemaitaliano",
   "live365:a25017",

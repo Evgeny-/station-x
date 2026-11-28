@@ -3,13 +3,36 @@
  * Palette sampled from the Anatomy of a Murder poster and Vertigo; credit typography after the
  * Charade and North by Northwest title sequences.
  * Geometry rule: nothing in the now-playing block may change size with the content.
+ * Each station brings its own sheet (src/themes.ts): the --t-* colours below, registered so they
+ * fade when the station changes, and a pattern drawn behind the block by ui/backdrop.tsx.
  */
+@property --t-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #eda706;
+}
+@property --t-ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #1a1819;
+}
+@property --t-paper {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f4cb6d;
+}
+@property --t-hot {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #dd4224;
+}
 :root {
-  --mustard: #eda706;
-  --vermilion: #dd4224;
-  --paper: #f6f6f3;
-  --ink: #1a1819;
-  --ink-soft: rgba(26, 24, 25, 0.62);
+  /* The Charade names, now carrying the current station's colours (src/themes.ts). */
+  --mustard: var(--t-bg);
+  --vermilion: var(--t-hot);
+  --paper: var(--t-paper);
+  --ink: var(--t-ink);
+  --ink-soft: color-mix(in srgb, var(--t-ink) 64%, transparent);
   /* Oswald only fills in Cyrillic, which League Gothic lacks. */
   --gothic: "League Gothic", "Oswald", Impact, sans-serif;
   --sans: "Archivo", system-ui, sans-serif;
@@ -71,19 +94,30 @@ img {
 }
 
 /* ================= layout ================= */
+:root {
+  /* Text flips quickly halfway through the backdrop's slide-in (900 ms), rather than fading
+     through grey over both sheets. */
+  transition:
+    --t-bg 0.25s 0.4s,
+    --t-ink 0.25s 0.4s,
+    --t-paper 0.25s 0.4s,
+    --t-hot 0.25s 0.4s;
+}
 .poster {
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   min-height: 100vh;
 }
 
-/* ================= the mustard block ================= */
+/* ================= the block: the station's sheet ================= */
 .block {
   position: sticky;
   top: 0;
   height: 100vh;
   height: 100dvh;
   background: var(--mustard);
+  color: var(--ink);
+  isolation: isolate;
   overflow: hidden;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
@@ -91,52 +125,55 @@ img {
   grid-template-columns: minmax(0, 1fr);
   padding: 26px 0 0 var(--pad);
 }
+/* The shader canvas sits under the block's content, above its plain colour. */
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
 .masthead {
   display: flex;
   align-items: center;
   gap: 28px;
   padding-right: var(--pad);
 }
-.wordmark {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  text-decoration: none;
-}
-.wordmark-mark {
-  width: 38px;
-  height: 30px;
-  flex: none;
-  fill: var(--ink);
-}
-.wordmark span {
-  font: 400 34px/0.8 var(--gothic);
-  text-transform: uppercase;
-  letter-spacing: 0.035em;
-  padding-top: 3px;
-}
+/* The menu takes the wordmark's place: condensed capitals, the active one underlined. */
 .tabs {
   display: flex;
-  gap: 26px;
-  margin-left: auto;
+  gap: 28px;
 }
 .tab {
-  padding: 8px 0 6px;
+  position: relative;
+  font: 400 34px/0.8 var(--gothic);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  padding: 4px 0 8px;
   border-bottom: 3px solid transparent;
+  opacity: 0.55;
+  transition: opacity 0.15s;
+}
+.tab:hover {
+  opacity: 0.85;
 }
 .tab[aria-selected="true"] {
+  opacity: 1;
   border-color: var(--ink);
 }
 .tab .n {
-  opacity: 0.6;
-  margin-left: 5px;
+  position: relative;
+  top: -0.9em;
+  margin-left: 3px;
+  font-size: 10px;
 }
 
 /* ----- now playing: fixed rows ----- */
 .now {
   position: relative;
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto auto auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto auto;
   grid-template-columns: minmax(0, 1fr);
   padding: 20px 0 4px;
   min-height: 0;
@@ -317,37 +354,28 @@ img {
   transition-delay: 0.12s;
 }
 
-/* Charade signal (drawn on canvas) */
-.signal {
-  display: block;
-  min-width: 0;
-  max-width: none;
-  width: calc(100% + var(--pad));
-  height: 74px;
-  margin: 14px 0 0 calc(var(--pad) * -1);
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 22px;
-  margin-top: 14px;
+  gap: 10px 18px;
+  margin-top: 22px;
   padding-right: var(--pad);
   min-height: 40px;
 }
 .save {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   background: var(--ink);
   color: var(--paper);
-  padding: 11px 16px 10px 12px;
+  padding: 9px 14px 8px 11px;
+  margin-right: 4px;
   clip-path: polygon(0 0, 100% 5%, 97% 100%, 2% 94%);
 }
 .save svg {
-  width: 17px;
-  height: 17px;
+  width: 15px;
+  height: 15px;
 }
 .save[aria-pressed="true"] svg {
   color: var(--mustard);
@@ -355,10 +383,16 @@ img {
 .out {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  font-size: 10px;
+  letter-spacing: 0.14em;
   text-decoration: none;
-  padding: 4px 0 3px;
-  border-bottom: 2px solid var(--ink);
+  padding: 3px 0 2px;
+  border-bottom: 1.5px solid var(--ink);
+  opacity: 0.85;
+}
+.out:hover {
+  opacity: 1;
 }
 .arrow {
   width: 10px;
@@ -476,27 +510,46 @@ img {
 }
 .vol {
   display: flex;
-  align-items: flex-end;
-  gap: 10px;
+  align-items: stretch;
+  gap: 6px;
 }
+/* Vertical label, centred on the strips. Letter-spacing adds space after the last letter only,
+   so the same amount is added before the first one to keep the word optically centred. */
 .vol-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  padding: 0;
+}
+.vol-label span {
   writing-mode: vertical-rl;
   transform: rotate(180deg);
-  width: 14px;
-  height: 56px;
-  text-align: center;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  /* letter-spacing trails the last letter; the same indent before the first keeps it centred */
+  text-indent: 0.08em;
 }
 .volume {
   display: flex;
   flex-direction: column-reverse;
-  gap: 3px;
-  height: 56px;
+  justify-content: space-between;
+  height: 62px;
+  width: 64px;
+  padding: 4px 6px;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
 }
-.volume button {
+.volume span {
+  display: block;
   height: 5px;
   border: 1.5px solid var(--ink);
+  pointer-events: none;
+  transition: background 0.08s;
 }
-.volume button.on {
+.volume span.on {
   background: var(--ink);
 }
 
@@ -618,17 +671,9 @@ img {
 }
 .st-now {
   display: block;
-  margin-top: 3px;
+  margin-top: 4px;
   font-size: 14px;
   line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.st-meta {
-  display: block;
-  margin-top: 4px;
-  color: var(--ink-soft);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -656,18 +701,16 @@ img {
 .st.is-current:not(.is-on) .num {
   color: var(--vermilion);
 }
-/* the station on air: a vermilion strip that overhangs into the mustard block */
+/* the station on air: a strip in the station's accent that overhangs into the block,
+   stopping short of the title's margin so it never covers a letter */
 .st.is-on {
   background: var(--vermilion);
   color: var(--paper);
   border-bottom-color: var(--vermilion);
-  margin-left: -64px;
-  padding-left: 64px;
+  margin-left: calc(12px - var(--pad));
+  padding-left: calc(var(--pad) - 12px);
   clip-path: polygon(0 4%, 100% 0, 100% 100%, 1% 96%);
   z-index: 3;
-}
-.st.is-on .st-meta {
-  color: rgba(246, 246, 243, 0.8);
 }
 .list.extra {
   margin-top: 8px;
@@ -832,6 +875,8 @@ img {
   }
   .block {
     position: relative;
+    /* above the list, so the fixed player bar inside it stays on top */
+    z-index: 5;
     height: auto;
     padding-top: 16px;
   }
@@ -839,16 +884,14 @@ img {
     flex-wrap: wrap;
     gap: 10px 18px;
   }
-  .wordmark span {
-    font-size: 30px;
-  }
   .tabs {
-    margin-left: 0;
-    width: 100%;
     gap: 22px;
   }
+  .tab {
+    font-size: 30px;
+  }
   .now {
-    grid-template-rows: auto 112px auto auto auto auto auto;
+    grid-template-rows: auto 112px auto auto auto auto;
     padding-top: 18px;
   }
   :root {
@@ -882,10 +925,6 @@ img {
   .byline {
     height: 28px;
     line-height: 28px;
-  }
-  .signal {
-    height: 56px;
-    margin-top: 8px;
   }
   .m-quality {
     display: flex;
@@ -925,12 +964,14 @@ img {
     display: none;
   }
   .volume {
-    height: 40px;
+    height: 46px;
+    padding: 2px 4px;
   }
-  .volume button {
+  .volume span {
     border-color: var(--paper);
+    height: 4px;
   }
-  .volume button.on {
+  .volume span.on {
     background: var(--paper);
   }
   .paper {
@@ -954,10 +995,6 @@ img {
   }
   .st-name {
     font-size: 25px;
-  }
-  .st-meta {
-    font-variation-settings: "wdth" 100;
-    letter-spacing: 0.1em;
   }
   .st.is-on {
     margin: 0 -16px;
