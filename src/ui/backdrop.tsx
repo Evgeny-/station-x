@@ -34,11 +34,16 @@ uniform float uSeed[2];
 uniform float uWipe;    // 0..1, eased
 uniform vec4 uAudio;    // low, mid, high, kick
 uniform float uSpin;    // the spiral's turning, driven from JS with inertia (may reverse)
-uniform vec4 uMotion;   // slow, musical motion from JS: energy, beat bounce, fan turn, sway phase
+uniform vec4 uMotion;   // slow, musical motion from JS: energy, beat bounce, swell (0.5 = as usual), sway phase
 #define ENERGY uMotion.x
 #define BOUNCE uMotion.y
-#define TURN uMotion.z
+#define SWELL uMotion.z
 #define SWAY uMotion.w
+uniform vec4 uPulse;    // beat pulse, slow bass, flow (time that runs faster with fuller music), seconds since the last ping
+#define PULSE uPulse.x
+#define BASS uPulse.y
+#define FLOW uPulse.z
+#define AGE uPulse.w
 uniform sampler2D uSpec;
 out vec4 outColor;
 
@@ -99,7 +104,8 @@ vec3 strips(vec2 p, Pal c, float s) {
   return mix(col, c.t3, fill(cap) * smoothstep(0.55, 0.85, v));
 }
 
-// Halftone, as if printed: two soft blobs of dots that grow with lows and mids, highs make dots flicker.
+// Halftone, as if printed: two soft blobs of dots that breathe with the bass, now and then a soft
+// sonar ping, highs make dots shimmer.
 vec3 halftone(vec2 p, Pal c, float s) {
   float ang = 0.26 + 0.2 * s;
   mat2 rot = mat2(cos(ang), sin(ang), -sin(ang), cos(ang));
@@ -107,11 +113,17 @@ vec3 halftone(vec2 p, Pal c, float s) {
   vec2 q = rot * p;
   vec2 g = (floor(q / cell) + 0.5) * cell;
   vec2 gc = transpose(rot) * g;
-  float f1 = 1.0 - smoothstep(0.0, R.y * (0.4 + 0.1 * ENERGY + 0.05 * BOUNCE), length(gc - vec2(R.x * (0.7 + 0.1 * s), R.y * 0.34)));
-  float f2 = 1.0 - smoothstep(0.0, R.y * (0.26 + 0.12 * ENERGY), length(gc - vec2(R.x * 0.18, R.y * 0.82)));
-  float v = max(f1, 0.85 * f2);
-  float rad = cell * 0.47 * clamp(v * (0.8 + 0.45 * uAudio.z * hash2(g)), 0.0, 1.0);
-  vec3 tone = v > 0.55 ? c.t2 : c.t1;
+  vec2 core = vec2(R.x * (0.7 + 0.1 * s), R.y * 0.34);
+  float dist = length(gc - core);
+  float f1 = 1.0 - smoothstep(0.0, R.y * (0.36 + 0.1 * BASS + 0.04 * SWELL), dist);
+  float f2 = 1.0 - smoothstep(0.0, R.y * (0.24 + 0.1 * ENERGY), length(gc - vec2(R.x * 0.18, R.y * 0.82)));
+  float base = max(f1, 0.85 * f2);
+  // now and then (a beat after a quiet spell of at least 2.4 s) a soft sonar ping runs out from the
+  // core, swelling the dots it passes; it has faded out before the next one starts
+  float ping = exp(-pow((dist - AGE * R.y * 0.55) / (R.y * 0.06), 2.0)) * exp(-AGE * 1.5);
+  float v = base + 0.3 * ping;
+  float rad = cell * 0.47 * clamp(v * (0.85 + 0.35 * uAudio.z * hash2(g)), 0.0, 1.0);
+  vec3 tone = base > 0.55 ? c.t2 : c.t1;
   return mix(c.bg, tone, fill(length(q - g) - rad) * step(0.04, v));
 }
 
@@ -188,33 +200,38 @@ float fbm(vec2 p) {
 
 // Secret Agent: a dark room at night. Smoke hangs in the air and curls slowly upward; light falls
 // through venetian blinds as long rays that drift like the lamps of passing cars, and specks of
-// dust glint in them. The music thickens the smoke and opens the blinds; beats flare the light.
+// dust glint in them. Big areas never flash: the light brightens as the music builds and dims when it
+// drops back, the smoke thickens with the bass and surges on each beat (it speeds up, never jumps);
+// only the small dust specks glint on the beat.
 vec3 noir(vec2 p, Pal c, float s) {
   float t = uTime;
   vec2 q = p / R.y * 2.4;
-  vec2 warp = vec2(fbm(q + vec2(0.0, t * 0.035)), fbm(q + vec2(5.2, 1.3) - vec2(0.0, t * 0.03)));
-  float smoke = fbm(q * 1.2 + 1.8 * warp + vec2(s * 7.0, t * 0.02));
-  smoke = smoothstep(0.3, 0.8, smoke) * (0.7 + 0.5 * ENERGY);
-  vec3 col = mix(c.bg, mix(c.bg, c.ink, 0.16), smoke * 0.75);
+  // smoke curls faster when the music is fuller (FLOW) and breathes with the bass
+  vec2 warp = vec2(fbm(q + vec2(0.0, FLOW * 0.06)), fbm(q + vec2(5.2, 1.3) - vec2(0.0, FLOW * 0.05)));
+  float smoke = fbm(q * 1.2 + 1.8 * warp + vec2(s * 7.0, FLOW * 0.035));
+  smoke = smoothstep(0.3, 0.8, smoke) * (0.55 + 0.6 * BASS);
+  vec3 col = mix(c.bg, mix(c.bg, c.ink, 0.15 + 0.04 * SWELL), smoke * 0.75);
   // rays from a window up and to the right
   float ang = 2.2 + 0.12 * sin(t * 0.07 + s * 6.0);
   vec2 dir = vec2(cos(ang), sin(ang));
   vec2 d = p - vec2(R.x * 1.02, R.y * 0.02);
   float along = dot(d, dir);
   float across = dot(d, vec2(-dir.y, dir.x));
-  float open = 0.3 + 0.25 * ENERGY;
+  float open = 0.27 + 0.14 * ENERGY;
   float slat = smoothstep(open * 0.5 + 0.08, open * 0.5 - 0.08, abs(fract(across / 30.0) - 0.5));
   float band = smoothstep(R.y * 0.34, R.y * 0.26, abs(across + R.y * 0.05));
   float reach = smoothstep(-20.0, 60.0, along) * (1.0 - smoothstep(R.y * 0.6, R.y * 1.5, along));
   float beam = slat * band * reach;
-  col = mix(col, vec3(0.98, 0.66, 0.26), 0.24 * beam * (0.2 + 0.8 * smoke) * (1.0 + 0.6 * max(BOUNCE, 0.0)));
+  // the light brightens as the music builds and dims when it drops back
+  col = mix(col, vec3(0.98, 0.66, 0.26), 0.2 * beam * (0.25 + 0.75 * smoke) * (0.5 + 1.1 * SWELL));
   // dust drifting up through the light
   vec2 g = (p + vec2(0.0, t * 6.0)) / 26.0;
   vec2 gi = floor(g);
   vec2 off = 0.2 + 0.6 * vec2(hash2(gi), hash2(gi + 17.0));
   float speck = length(fract(g) - off) * 26.0 - (0.8 + 0.8 * hash2(gi + 3.0));
   float twinkle = 0.5 + 0.5 * sin(t * 2.0 + hash2(gi) * 30.0);
-  return mix(col, vec3(1.0, 0.85, 0.6), 0.5 * fill(speck) * beam * twinkle * (0.5 + uAudio.z));
+  // the dust in the light glints on the beat
+  return mix(col, vec3(1.0, 0.85, 0.6), 0.5 * fill(speck) * beam * twinkle * (0.3 + 0.5 * uAudio.z + 0.9 * PULSE));
 }
 
 float capsule(vec2 q, float w, float h) {
@@ -311,8 +328,8 @@ vec3 bossa(vec2 p, Pal c, float s) {
   return col;
 }
 
-// One palm frond: a curved rib with leaflets cut by slanted gaps.
-float frond(vec2 p, vec2 base, float ang, float len, float wid, float bend) {
+// One palm frond: a curved rib with leaflets cut by slanted gaps; "rustle" ripples the leaflets.
+float frond(vec2 p, vec2 base, float ang, float len, float wid, float bend, float rustle) {
   vec2 q = p - base;
   vec2 l = vec2(cos(ang) * q.x + sin(ang) * q.y, -sin(ang) * q.x + cos(ang) * q.y);
   float t = clamp(l.x / len, 0.0, 1.0);
@@ -320,24 +337,33 @@ float frond(vec2 p, vec2 base, float ang, float len, float wid, float bend) {
   float half_ = wid * sin(3.1416 * t) * (1.0 - 0.3 * t) + 1.5;
   float d = max(abs(v) - half_, max(-l.x, l.x - len));
   float pitch = 14.0;
-  float ph = (l.x - abs(v) * 0.9) / pitch;
+  float ph = (l.x - abs(v) * 0.9) / pitch + rustle * sin(l.x * 0.045 - uTime * 7.0);
   float gap = 1.6 - (0.5 - abs(fract(ph) - 0.5)) * pitch;
   return abs(v) > 3.0 ? max(d, gap) : d;
 }
 
-// Tiki Time: a tiki bar. A faint bamboo wall, and the shadows of palm fronds swaying in the corners.
+// Tiki Time: a tiki bar. A bamboo wall whose canes light up with the spectrum, torches glowing from
+// below and flaring on the beat, palm-frond shadows swaying in the corners and rustling on the beat.
 vec3 tiki(vec2 p, Pal c, float s) {
   float cw = 30.0;
   float ci = floor(p.x / cw);
   float cane = abs(p.x - (ci + 0.5) * cw) - (cw * 0.5 - 2.0);
   float seg = 90.0 + 50.0 * hash1(ci + s * 3.0);
   float node = (0.5 - abs(fract((p.y + hash1(ci + 7.0) * seg) / seg) - 0.5)) * seg - 1.2;
-  vec3 col = mix(c.bg, c.t1, 0.7 * fill(cane));
+  // each cane lights up with its part of the spectrum
+  float lit = spec(((ci + 0.5) * cw + uStage.x) / uRes.x);
+  vec3 col = mix(c.bg, mix(c.t1, mix(c.bg, vec3(1.0, 0.85, 0.6), 0.16), lit), 0.75 * fill(cane));
   col = mix(col, c.t2, fill(max(cane, node)));
-  // each frond sways on its own slow swing, faster as the music gets fuller, and dips on the beat
-  float d = frond(p, vec2(-0.05, -0.08) * R, 0.55 + 0.045 * sin(SWAY) + 0.025 * BOUNCE, R.x * 0.62, R.y * 0.13, 0.25);
-  d = min(d, frond(p, vec2(1.06, -0.04) * R, 2.5 - 0.04 * sin(SWAY * 0.8 + 2.0) - 0.02 * BOUNCE, R.x * 0.5, R.y * 0.11, -0.25));
-  d = min(d, frond(p, vec2(-0.06, 1.06) * R, -0.5 + 0.045 * sin(SWAY * 1.1 + 4.0) - 0.025 * BOUNCE, R.x * 0.56, R.y * 0.12, -0.2));
+  // tiki torches below: a warm flickering glow from the lower corners that flares on the beat
+  float flicker = 0.75 + 0.25 * vnoise(vec2(uTime * 3.0, s * 10.0));
+  float glow = exp(-length(p - vec2(0.0, R.y)) / (R.y * 0.3)) + exp(-length(p - vec2(R.x, R.y)) / (R.y * 0.3));
+  col = mix(col, vec3(1.0, 0.72, 0.32), glow * (0.12 + 0.3 * PULSE) * flicker);
+  // fronds: a slow, even sway that widens with fuller music; on the beat their leaflets rustle
+  float amp = 0.03 + 0.04 * ENERGY;
+  float r = 0.35 * PULSE;
+  float d = frond(p, vec2(-0.05, -0.08) * R, 0.55 + amp * sin(SWAY), R.x * 0.62, R.y * 0.13, 0.25, r);
+  d = min(d, frond(p, vec2(1.06, -0.04) * R, 2.5 - amp * sin(SWAY * 0.8 + 2.0), R.x * 0.5, R.y * 0.11, -0.25, r));
+  d = min(d, frond(p, vec2(-0.06, 1.06) * R, -0.5 + amp * sin(SWAY * 1.1 + 4.0), R.x * 0.56, R.y * 0.12, -0.2, r));
   return mix(col, mix(c.bg, vec3(0.17, 0.05, 0.04), 0.3), fill(d));
 }
 
@@ -441,7 +467,7 @@ function mount(canvas: HTMLCanvasElement): () => void {
     }
     gl.useProgram(prog);
     loc = {};
-    for (const n of ["uRes", "uScale", "uTime", "uBg", "uInk", "uHot", "uPat", "uSeed", "uWipe", "uAudio", "uSpin", "uMotion", "uSpec", "uStage"])
+    for (const n of ["uRes", "uScale", "uTime", "uBg", "uInk", "uHot", "uPat", "uSeed", "uWipe", "uAudio", "uSpin", "uMotion", "uPulse", "uSpec", "uStage"])
       loc[n] = gl.getUniformLocation(prog, n);
     gl.bindVertexArray(gl.createVertexArray());
     gl.activeTexture(gl.TEXTURE0);
@@ -476,13 +502,23 @@ function mount(canvas: HTMLCanvasElement): () => void {
   // Big shapes never follow the raw bands, which flicker. They follow:
   // - energy: how full the music is, eased over about half a second;
   // - bounce: a spring that every beat kicks, so shapes dip and settle in time with the music;
-  // - fan turn and sway phase: speeds with inertia, nudged on the beat, never reset.
+  // - sway phase: a speed with inertia, never reset;
+  // - pulse: a quick envelope on every beat (Tiki's torches and leaflets);
+  // - swell: how the music stands against the last few seconds, 0.5 as usual, higher as it builds;
+  // - bass: the low end, eased over a second or so;
+  // - flow: a clock that runs faster as the music fills out;
+  // - age: seconds since the last sonar ping, which a beat starts only once the previous has faded.
   let energy = 0;
+  let pulse = 0;
+  let swell = 0.5;
+  let body = 0;
+  let bodyAvg = 0;
+  let bass = 0;
+  let flow = 0;
+  let age = 9;
   let bounce = 0;
   let bounceVel = 0;
   let beatsSeen = 0;
-  let fan = 0;
-  let fanVel = 0;
   let sway = 0;
   const SWAY_WRAP = 20 * Math.PI; // keeps sin(SWAY * 0.8) and sin(SWAY * 1.1) continuous across the wrap
   const move = (dt: number, now: number) => {
@@ -494,24 +530,31 @@ function mount(canvas: HTMLCanvasElement): () => void {
     if (features.beats !== beatsSeen) {
       beatsSeen = features.beats;
       if (playing) {
-        bounceVel += 3.2;
-        fanVel += 0.1;
+        bounceVel += 5;
+        if (age > 2.4) age = 0;
         spinVel += 0.05 * Math.sign(dir || 1);
       }
     }
+    pulse += (features.kick - pulse) * Math.min(1, dt * 22);
+    const low = playing ? features.low : 0;
+    const level = playing ? 0.6 * features.low + 0.4 * features.mid : 0;
+    body += (level - body) * Math.min(1, dt * (level > body ? 6 : 3));
+    bodyAvg += (body - bodyAvg) * Math.min(1, dt / 4);
+    swell = Math.max(0, Math.min(1, 0.5 + 3 * (body - bodyAvg)));
+    bass += (low - bass) * Math.min(1, dt * (low > bass ? 2.5 : 1));
+    flow = (flow + dt * (playing ? 0.4 + 1.4 * energy + 1.8 * pulse : 0.15)) % 10000;
+    age = Math.min(age + dt, 9);
     const w0 = 2 * Math.PI * 1.8;
     bounceVel += (-w0 * w0 * bounce - 2 * 0.42 * w0 * bounceVel) * dt;
     bounce += bounceVel * dt;
     spinVel += ((playing ? dir * (0.12 + 0.3 * energy) : 0) - spinVel) * Math.min(1, dt * 1.2);
     spin = (spin + spinVel * dt) % 1;
-    fanVel += ((playing ? 0.14 + 0.4 * energy : 0) - fanVel) * Math.min(1, dt * 0.9);
-    fan = (fan + fanVel * dt) % 1;
     sway = (sway + dt * (playing ? 0.5 + 1.1 * energy : 0.25)) % SWAY_WRAP;
   };
   if (import.meta.env.DEV)
-    (window as unknown as { __motion: () => object }).__motion = () => ({ energy, bounce, fan, sway, spin, beats: features.beats });
+    (window as unknown as { __motion: () => object }).__motion = () => ({ energy, pulse, swell, bass, flow, age, bounce, sway, spin, beats: features.beats, low: features.low, mid: features.mid, high: features.high });
   const moving = () =>
-    Math.abs(spinVel) > 0.002 || fanVel > 0.002 || energy > 0.002 || Math.abs(bounce) + Math.abs(bounceVel) > 0.002;
+    Math.abs(spinVel) > 0.002 || energy > 0.002 || body + bass > 0.004 || Math.abs(bounce) + Math.abs(bounceVel) > 0.002;
 
   function sendTheme() {
     gl!.uniform3fv(loc.uBg, [...rgb(prev.bg), ...rgb(cur.bg)]);
@@ -547,7 +590,8 @@ function mount(canvas: HTMLCanvasElement): () => void {
     gl.uniform1f(loc.uWipe, ease(progress));
     gl.uniform4f(loc.uAudio, features.low, features.mid, features.high, features.kick);
     gl.uniform1f(loc.uSpin, spin);
-    gl.uniform4f(loc.uMotion, energy, bounce, fan, sway);
+    gl.uniform4f(loc.uMotion, energy, bounce, swell, sway);
+    gl.uniform4f(loc.uPulse, pulse, bass, flow, age);
     for (let i = 0; i < BANDS; i++) specBytes[i] = Math.round(features.spec[i] * 255);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, BANDS, 1, gl.RED, gl.UNSIGNED_BYTE, specBytes);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
