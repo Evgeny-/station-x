@@ -22,15 +22,20 @@ export const moreList = computed(() =>
     .sort((a, b) => a.name.localeCompare(b.name)),
 );
 
+/** Where a first visit starts. */
+const DEFAULT_STATION = "soma:secretagent";
+
 /**
- * Selects the station to start on: the one in the address, else the last one listened to.
- * `complete` says whether SomaFM's list is in; until then an address not found may still be theirs.
+ * Selects the station to start on: the one in the address, else the last one listened to,
+ * else the default (a SomaFM station, so it cannot win before their list is in).
+ * `complete` says whether that list is in; until then an address not found may still be theirs.
  */
 function restore(list: Station[], complete: boolean) {
   if (station.value) return;
   const named = list.find((s) => slug(s.name) === opened);
   if (!named && opened && !complete) return;
-  station.value = named ?? list.find((s) => s.id === lastStationId) ?? null;
+  const byId = (id?: string) => list.find((s) => s.id === id);
+  station.value = named ?? byId(lastStationId) ?? byId(DEFAULT_STATION) ?? null;
 }
 
 export async function refreshSoma() {

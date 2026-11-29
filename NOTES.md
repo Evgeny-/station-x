@@ -116,5 +116,6 @@ All have HTTPS streams and CORS-open now-playing:
 ## Station addresses (29 Nov 2026)
 
 - `/secret-agent` and so on: the slug of the station name (`src/route.ts`). Opening one selects the station; sound waits for a click.
+- With no station in the address and no history, Secret Agent is selected (not playing).
 - `replaceState`, so Back leaves the radio instead of walking through stations.
 - Relies on the server answering any path with `index.html` (nginx `try_files`, Wrangler SPA mode).
