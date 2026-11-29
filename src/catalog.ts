@@ -1,6 +1,7 @@
 import { computed, signal } from "@preact/signals";
 import { isOn, lastStationId, station } from "./engine";
 import { favStations } from "./library";
+import { opened, slug } from "./route";
 import { loadSoma, sortFeatured, STATIC_STATIONS, type Station } from "./stations";
 
 export const stations = signal<Station[]>(sortFeatured(STATIC_STATIONS));
@@ -21,14 +22,25 @@ export const moreList = computed(() =>
     .sort((a, b) => a.name.localeCompare(b.name)),
 );
 
+/**
+ * Selects the station to start on: the one in the address, else the last one listened to.
+ * `complete` says whether SomaFM's list is in; until then an address not found may still be theirs.
+ */
+function restore(list: Station[], complete: boolean) {
+  if (station.value) return;
+  const named = list.find((s) => slug(s.name) === opened);
+  if (!named && opened && !complete) return;
+  station.value = named ?? list.find((s) => s.id === lastStationId) ?? null;
+}
+
 export async function refreshSoma() {
   try {
     const soma = await loadSoma();
     stations.value = sortFeatured([...STATIC_STATIONS, ...soma]);
     const cur = station.value;
-    if (!cur && lastStationId) {
-      station.value = stations.value.find((s) => s.id === lastStationId) ?? null;
-    } else if (cur && !isOn.value) {
+    if (!cur) {
+      restore(stations.value, true);
+    } else if (!isOn.value) {
       // Fresh listener counts and artwork, without touching a playing stream.
       station.value = stations.value.find((s) => s.id === cur.id) ?? cur;
     }
@@ -38,9 +50,7 @@ export async function refreshSoma() {
 }
 
 export function startCatalog() {
-  if (!station.value && lastStationId) {
-    station.value = STATIC_STATIONS.find((s) => s.id === lastStationId) ?? null;
-  }
+  restore(STATIC_STATIONS, false);
   refreshSoma();
   window.setInterval(() => !document.hidden && refreshSoma(), 60_000);
 }

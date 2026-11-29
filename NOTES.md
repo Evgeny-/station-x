@@ -112,3 +112,9 @@ All have HTTPS streams and CORS-open now-playing:
   skips it on connections within the next few minutes, per IP and browser. `engine.ts` makes a silent
   fetch first and reads through the clip, then connects the player (not on iOS, where play() must
   follow the click directly). Adds up to ~3 s to the first start of a laut.fm station.
+
+## Station addresses (29 Nov 2026)
+
+- `/secret-agent` and so on: the slug of the station name (`src/route.ts`). Opening one selects the station; sound waits for a click.
+- `replaceState`, so Back leaves the radio instead of walking through stations.
+- Relies on the server answering any path with `index.html` (nginx `try_files`, Wrangler SPA mode).

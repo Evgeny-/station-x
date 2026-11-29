@@ -27,6 +27,7 @@ There are dozens of stations from SomaFM, laut.fm, Live365, LuxuriaMusic, Lounge
 - **Stays on air.** It reconnects by itself and only gives up after a minute, with a notification. Quality options run from max to low.
 - **Remembers what you heard.** Track history, saved tracks with YouTube, YT Music and Spotify links, and favourite stations, kept in your browser.
 - **Shows the station in the tab.** The favicon, a hand-cut X, dances while a station plays.
+- **Links to a station.** The address follows the station, like [radio.evgeny.io/secret-agent](https://radio.evgeny.io/secret-agent).
 - **Works on phones.** Lock-screen controls come through Media Session.
 
 ## Run it
